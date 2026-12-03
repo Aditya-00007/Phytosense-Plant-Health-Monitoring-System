@@ -11,5 +11,6 @@ export const ENDPOINTS = {
   soilProfiles: '/soil/profiles',
   soilImplicit: '/soil/implicit',
   translate: '/translate',
+  translateBatch: '/translate/batch',
   marketPrices: '/market/prices',
 };

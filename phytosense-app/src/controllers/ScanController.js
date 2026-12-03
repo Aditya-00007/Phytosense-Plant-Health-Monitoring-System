@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -40,20 +41,18 @@ export function useScanController(navigation) {
   };
 
   const analyzeAction = useAction(async () => {
-    const coords = await getCoords();
     let activeProfileId = selectedProfileId;
     let soilPayload = null;
+    let saveProfile = null;
 
     if (soilEnabled) {
       if (selectedProfileId == null && saveForReuse) {
-        const saved = await saveSoilProfile(user?.id || 'default', {
+        saveProfile = saveSoilProfile(user?.id || 'default', {
           ...soil,
           name: profileName.trim() || `${CROP} Plot`,
           location: user?.farmLocation || '',
           isImplicit: false,
         });
-        setSavedProfiles((prev) => [saved, ...prev]);
-        activeProfileId = saved.id;
       } else if (selectedProfileId == null) {
         const parsedPh = parseFloat(soil.ph);
         soilPayload = {
@@ -68,17 +67,43 @@ export function useScanController(navigation) {
       }
     }
 
-    const diagnosis = await diagnose({
-      imageUri,
-      crop: CROP,
-      coords,
-      location: user?.farmLocation || '',
-      plantAge,
-      soilProfileId: soilEnabled ? activeProfileId : null,
-      soilPayload,
-      language: lang,
-    });
-    navigation.navigate('Result', { diagnosis });
+    const [coords, saved] = await Promise.all([
+      getCoords(),
+      saveProfile || Promise.resolve(null),
+    ]);
+    if (saved) {
+      setSavedProfiles((prev) => [saved, ...prev]);
+      activeProfileId = saved.id;
+    }
+
+    try {
+      const diagnosis = await diagnose({
+        imageUri,
+        crop: CROP,
+        coords,
+        location: user?.farmLocation || '',
+        plantAge,
+        soilProfileId: soilEnabled ? activeProfileId : null,
+        soilPayload,
+        language: lang,
+      });
+      navigation.navigate('Result', { diagnosis });
+    } catch (e) {
+      const friendlyByCode = {
+        BLURRY_IMAGE: 'Image is blurry. Hold the camera steady and capture the leaf clearly.',
+        POOR_LIGHTING: 'Lighting is too dark or too bright. Retake the photo in natural light.',
+        NOT_A_PLANT: 'No plant leaf detected. Please upload a close-up photo of a Tomato leaf.',
+        UNSUPPORTED_PLANT: 'This does not look like a Tomato plant. Please upload a Tomato leaf or fruit photo.',
+        LOW_CONFIDENCE: 'Confidence is too low to identify reliably. Please retake a clearer photo.',
+      };
+      const mapped = friendlyByCode[e?.code];
+      if (mapped) {
+        const wrapped = new Error(mapped);
+        wrapped.code = e.code;
+        throw wrapped;
+      }
+      throw e;
+    }
   });
 
   const pickImage = async (useCamera) => {
@@ -89,7 +114,14 @@ export function useScanController(navigation) {
     if (!perm.granted) return analyzeAction.setError('Permission is needed to select a photo');
 
     const launch = useCamera ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
-    const res = await launch({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 1 });
+    // Keep upload and server-side vision payloads small enough for mobile networks.
+    const res = await launch({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      quality: 0.8,
+      ...(Platform.OS !== 'web' ? { preferredAssetRepresentationMode: 'compatible' } : {}),
+    });
     if (!res.canceled) {
       analyzeAction.setError(null);
       setImageUri(res.assets[0].uri);

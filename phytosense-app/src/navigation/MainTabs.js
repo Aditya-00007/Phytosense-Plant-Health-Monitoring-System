@@ -17,7 +17,7 @@ const TABS = [
   { name: 'Community', component: CommunityView, icon: 'people' },
   { name: 'Alerts', component: AlertsView, icon: 'notifications' },
   { name: 'Profile', component: ProfileView, icon: 'person' },
-  { name: 'Diagnosis', component: DiagnosisStack, icon: 'scan' },
+  { name: 'Diagnosis', component: DiagnosisStack, icon: 'scan', hidden: true },
 ];
 
 export default function MainTabs() {
@@ -42,7 +42,8 @@ export default function MainTabs() {
           options={{
             title: t(tab.name === 'Home' ? 'PhytoSense' : tab.name),
             tabBarLabel: t(tab.name),
-            headerShown: tab.name !== 'Diagnosis',
+            headerShown: !tab.hidden,
+            tabBarButton: tab.hidden ? () => null : undefined,
             tabBarIcon: ({ color, size }) => <Ionicons name={tab.icon} size={size} color={color} />,
           }}
         />

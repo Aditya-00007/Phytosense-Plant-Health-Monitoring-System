@@ -1,4 +1,5 @@
 import math
+import logging
 import time
 from collections import Counter
 from datetime import datetime
@@ -8,11 +9,13 @@ import httpx
 from fastapi import HTTPException
 
 from app.core.config import DEFAULT_CITY_ID, WEATHER_API_KEY, WEATHER_CACHE_TTL
+from app.core.http_client import get_http_client
 from app.schemas.weather import ForecastDay, WeatherAlertItem, WeatherResponse
 
 INDIAN_WEATHER_URL = "https://weather.indianapi.in/india/weather_by_id"
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 _CACHE: dict[str, tuple[float, dict]] = {}
+logger = logging.getLogger(__name__)
 
 # Verified IMD station IDs + lat/lon fallback for Open-Meteo.
 CITY_IDS = {
@@ -76,22 +79,25 @@ async def _fetch_open_meteo(lat: float, lon: float, name: str) -> dict:
     cached = _get_cached(key)
     if cached is not None:
         return cached
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        resp = await client.get(
-            OPEN_METEO_URL,
-            params={
-                "latitude": lat,
-                "longitude": lon,
-                "current": "temperature_2m,relative_humidity_2m,apparent_temperature,rain,cloud_cover,wind_speed_10m,wind_direction_10m",
-                "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max",
-                "forecast_days": 5,
-                "timezone": "auto",
-            },
-        )
+    started = time.perf_counter()
+    client = get_http_client()
+    resp = await client.get(
+        OPEN_METEO_URL,
+        timeout=5.0,
+        params={
+            "latitude": lat,
+            "longitude": lon,
+            "current": "temperature_2m,relative_humidity_2m,apparent_temperature,rain,cloud_cover,wind_speed_10m,wind_direction_10m",
+            "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max",
+            "forecast_days": 5,
+            "timezone": "auto",
+        },
+    )
     resp.raise_for_status()
     data = resp.json()
     data["_location_name"] = name
     _CACHE[key] = (time.time(), data)
+    logger.info("weather_provider=open_meteo duration_ms=%.0f", (time.perf_counter() - started) * 1000)
     return data
 
 
@@ -103,19 +109,23 @@ async def _fetch_weather_raw(location: Optional[str], lat: Optional[float], lon:
         return cached
 
     if WEATHER_API_KEY:
+        started = time.perf_counter()
         try:
-            async with httpx.AsyncClient(timeout=8.0) as client:
-                resp = await client.get(
-                    INDIAN_WEATHER_URL,
-                    params={"city_id": cid},
-                    headers={"x-api-key": WEATHER_API_KEY},
-                )
+            # Don't spend most of a scan waiting on the primary provider before fallback.
+            client = get_http_client()
+            resp = await client.get(
+                INDIAN_WEATHER_URL,
+                timeout=3.0,
+                params={"city_id": cid},
+                headers={"x-api-key": WEATHER_API_KEY},
+            )
             if resp.status_code == 200:
                 data = resp.json()
                 _CACHE[key] = (time.time(), data)
+                logger.info("weather_provider=indianapi duration_ms=%.0f", (time.perf_counter() - started) * 1000)
                 return data
         except Exception:
-            pass
+            logger.info("weather_provider=indianapi failed duration_ms=%.0f; using fallback", (time.perf_counter() - started) * 1000)
 
     rlat, rlon, rname = resolve_coords(location, lat, lon)
     try:

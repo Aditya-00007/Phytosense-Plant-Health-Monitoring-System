@@ -95,3 +95,39 @@ export async function translateViaApi(text, targetLang) {
   inFlight.set(flightKey, job);
   return job;
 }
+
+export async function translateBatchViaApi(texts, targetLang) {
+  if (!Array.isArray(texts) || !texts.length || !targetLang || targetLang === 'en') return {};
+  if (targetLang === 'hinglish' || targetLang === 'mr-hi-en' || USE_MOCK) return {};
+
+  await preloadLangCache(targetLang);
+  if (!memCache[targetLang]) memCache[targetLang] = {};
+
+  const missing = [];
+  for (const raw of texts) {
+    const key = String(raw ?? '').trim();
+    if (key && !memCache[targetLang][key] && !missing.includes(key)) {
+      missing.push(key);
+    }
+  }
+  if (!missing.length) return memCache[targetLang];
+
+  try {
+    const res = await request(ENDPOINTS.translateBatch, {
+      method: 'POST',
+      body: { texts: missing.slice(0, 30), target_lang: targetLang, source_lang: 'en' },
+    });
+    const map = res?.translations || {};
+    let updated = false;
+    for (const [k, v] of Object.entries(map)) {
+      if (k && v) {
+        memCache[targetLang][k] = v;
+        updated = true;
+      }
+    }
+    if (updated) await persistCache(targetLang);
+    return map;
+  } catch {
+    return {};
+  }
+}

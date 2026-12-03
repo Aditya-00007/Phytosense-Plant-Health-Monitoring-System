@@ -5,6 +5,43 @@ import { ENDPOINTS } from './endpoints';
 import { mock } from './mock';
 import { Diagnosis } from '../models/Diagnosis';
 
+const WEB_MAX_DIM = 768;
+
+async function prepareWebImageBlob(imageUri) {
+  const res = await fetch(imageUri);
+  const rawBlob = await res.blob();
+  if (typeof document === 'undefined' || typeof window === 'undefined') return rawBlob;
+
+  try {
+    const objectUrl = URL.createObjectURL(rawBlob);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new window.Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = objectUrl;
+      });
+      const maxEdge = Math.max(img.width || 0, img.height || 0);
+      if (!maxEdge || (maxEdge <= WEB_MAX_DIM && rawBlob.size <= 250 * 1024)) {
+        return rawBlob;
+      }
+      const scale = Math.min(1, WEB_MAX_DIM / maxEdge);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return rawBlob;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const resized = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+      return resized || rawBlob;
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch {
+    return rawBlob;
+  }
+}
+
 // Sends the plant photo + crop + optional location, plant age, soil context, and language.
 export async function diagnose({
   imageUri,
@@ -20,7 +57,7 @@ export async function diagnose({
 
   const form = new FormData();
   if (Platform.OS === 'web') {
-    const blob = await (await fetch(imageUri)).blob();
+    const blob = await prepareWebImageBlob(imageUri);
     form.append('image', blob, 'plant.jpg');
   } else {
     form.append('image', { uri: imageUri, name: 'plant.jpg', type: 'image/jpeg' });

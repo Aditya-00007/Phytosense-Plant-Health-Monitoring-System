@@ -55,13 +55,25 @@ def test_health():
 
 
 def test_predict_plant_valid_image():
-    res = _request(
-        "POST",
-        "/predict",
-        files={"image": ("leaf.png", _make_textured_leaf_png(), "image/png")},
-        data={"crop": "Tomato", "plant_age": "Fruiting", "language": "hinglish"},
-    )
-    assert res.status_code == 200
+    from app.services import plant_ai
+
+    orig_verify = plant_ai.verify_tomato_subject
+
+    async def _mock_tomato(_bytes):
+        return {"is_plant": True, "is_tomato_plant_or_fruit": True, "subject": "tomato leaf"}
+
+    plant_ai.verify_tomato_subject = _mock_tomato
+    try:
+        res = _request(
+            "POST",
+            "/predict",
+            files={"image": ("leaf.png", _make_textured_leaf_png(), "image/png")},
+            data={"crop": "Tomato", "plant_age": "Fruiting", "language": "hinglish"},
+        )
+    finally:
+        plant_ai.verify_tomato_subject = orig_verify
+
+    assert res.status_code == 200, res.text
     body = res.json()
     assert body["crop"] == "Tomato"
     assert body["language"] == "hinglish"
@@ -104,3 +116,20 @@ def test_predict_rejects_non_image():
     )
     assert res.status_code == 400
     assert "detail" in res.json()
+
+
+def test_non_disease_primary_finding_and_kb():
+    from app.services.advisory import retrieve_plant_kb
+    from app.services.plant_ai import _select_primary_finding
+
+    kb = retrieve_plant_kb("Healthy", "Silverleaf Whitefly", "Healthy")
+    primary_label, primary_conf = _select_primary_finding(
+        "Healthy", 0.90, False,
+        "Silverleaf Whitefly", 0.84, False,
+        "Healthy", 0.88, False,
+        kb,
+    )
+    assert primary_label == "Silverleaf whitefly"
+    assert primary_conf == 0.84
+    assert kb["causes"] and "Bemisia tabaci" in kb["causes"][0]
+    assert kb["irrigation"] and "whiteflies" in kb["irrigation"][0].lower()

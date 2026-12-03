@@ -1,7 +1,7 @@
 export const FARMING_TYPES = ['Conventional', 'Organic', 'Mixed', 'Transitioning to Organic'];
 export const IRRIGATION_METHODS = ['Drip', 'Sprinkler', 'Flood', 'Rainwater Only', 'Multiple Methods'];
 export const WATER_LEVELS = ['Low', 'Medium', 'High'];
-export const LANGUAGES = ['English', 'Hindi', 'Marathi', 'Hinglish', 'Marathi+Hindi+English', 'Gujarati', 'Bengali'];
+export const LANGUAGES = ['English', 'Hindi', 'Marathi'];
 
 const REGIONS = {
   Konkan: ['mumbai', 'thane', 'palghar', 'raigad', 'ratnagiri', 'sindhudurg'],

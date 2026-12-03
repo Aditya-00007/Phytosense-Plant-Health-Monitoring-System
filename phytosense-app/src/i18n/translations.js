@@ -2,30 +2,18 @@ export const AVAILABLE_LANGUAGES = [
   { code: 'en', name: 'English', native: 'English', short: 'EN' },
   { code: 'hi', name: 'Hindi', native: 'हिंदी', short: 'हिं' },
   { code: 'mr', name: 'Marathi', native: 'मराठी', short: 'म' },
-  { code: 'hinglish', name: 'Hinglish', native: 'Hinglish', short: 'HG' },
-  { code: 'mr-hi-en', name: 'Marathi+Hindi+English', native: 'मराठी+हिंदी+Eng', short: 'Mix' },
-  { code: 'gu', name: 'Gujarati', native: 'ગુજરાતી', short: 'ગુ' },
-  { code: 'bn', name: 'Bengali', native: 'বাংলা', short: 'বা' },
 ];
 
 export const LANGUAGE_NAME_TO_CODE = {
   English: 'en',
   Hindi: 'hi',
   Marathi: 'mr',
-  Hinglish: 'hinglish',
-  'Marathi+Hindi+English': 'mr-hi-en',
-  Gujarati: 'gu',
-  Bengali: 'bn',
 };
 
 export const CODE_TO_LANGUAGE_NAME = {
   en: 'English',
   hi: 'Hindi',
   mr: 'Marathi',
-  hinglish: 'Hinglish',
-  'mr-hi-en': 'Marathi+Hindi+English',
-  gu: 'Gujarati',
-  bn: 'Bengali',
 };
 
 export const STATIC_TRANSLATIONS = {

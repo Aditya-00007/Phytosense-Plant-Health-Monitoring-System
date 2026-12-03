@@ -4,12 +4,12 @@ import json
 from dataclasses import dataclass
 from typing import Optional
 
-import httpx
+from fastapi import HTTPException
 import numpy as np
 from PIL import Image, UnidentifiedImageError
-from fastapi import HTTPException
 
 from app.core.config import GROQ_API_KEY, MAX_IMAGE_BYTES
+from app.core.http_client import get_http_client
 
 ALLOWED_FORMATS = {"JPEG", "JPG", "PNG", "WEBP"}
 MIN_DIM = 128
@@ -18,11 +18,13 @@ MIN_BRIGHTNESS = 28.0
 MAX_BRIGHTNESS = 240.0
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_VISION_MODEL = "qwen/qwen3.8-27b"
+VISION_THUMB_MAX_DIM = 384
 
 
 @dataclass
 class ValidatedImage:
     rgb_array: np.ndarray  # (224, 224, 3) float32 in [0, 1]
+    thumb_bytes: bytes     # <= 384px JPEG for fast Vision check
     blur_score: float
     brightness: float
     foliage_ratio: float
@@ -47,6 +49,14 @@ def _reject(code: str, message: str, status_code: int = 422) -> None:
     )
 
 
+def _encode_vision_thumbnail(rgb_img: Image.Image) -> bytes:
+    thumb = rgb_img.copy()
+    thumb.thumbnail((VISION_THUMB_MAX_DIM, VISION_THUMB_MAX_DIM), Image.Resampling.BILINEAR)
+    buf = io.BytesIO()
+    thumb.save(buf, format="JPEG", quality=75, optimize=True)
+    return buf.getvalue()
+
+
 def validate_and_preprocess(image_bytes: bytes) -> ValidatedImage:
     if not image_bytes:
         _reject("EMPTY_FILE", "Uploaded image file is empty.", status_code=400)
@@ -61,7 +71,9 @@ def validate_and_preprocess(image_bytes: bytes) -> ValidatedImage:
             w, h = img.size
             if w < MIN_DIM or h < MIN_DIM:
                 _reject("LOW_RESOLUTION", f"Image resolution ({w}x{h}) is too small. Minimum is {MIN_DIM}x{MIN_DIM}.")
-            rgb = img.convert("RGB").resize((224, 224), Image.Resampling.BILINEAR)
+            rgb_source = img.convert("RGB")
+            thumb_bytes = _encode_vision_thumbnail(rgb_source)
+            rgb = rgb_source.resize((224, 224), Image.Resampling.BILINEAR)
             arr = np.asarray(rgb, dtype=np.float32) / 255.0
     except HTTPException:
         raise
@@ -93,6 +105,7 @@ def validate_and_preprocess(image_bytes: bytes) -> ValidatedImage:
 
     return ValidatedImage(
         rgb_array=arr,
+        thumb_bytes=thumb_bytes,
         blur_score=round(blur_score, 1),
         brightness=round(brightness, 1),
         foliage_ratio=round(foliage_ratio, 3),
@@ -102,73 +115,84 @@ def validate_and_preprocess(image_bytes: bytes) -> ValidatedImage:
 async def verify_tomato_subject(image_bytes: bytes) -> Optional[dict]:
     """
     Use Groq Vision to reject non-plant images and unsupported crops when available.
-    If the service or credential is unavailable, allow local models to continue;
-    the caller marks that diagnosis for a human review.
+    Uses a compact <=384px JPEG thumbnail to avoid multi-MB base64 uploads.
     """
     if not GROQ_API_KEY:
         return None
     try:
-        with Image.open(io.BytesIO(image_bytes)) as source:
-            image_format = (source.format or "").upper()
-        image_mime = {"JPEG": "image/jpeg", "JPG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(image_format)
-        if not image_mime:
-            _reject("UNSUPPORTED_FORMAT", "Upload a valid JPG, PNG, or WEBP image.", status_code=400)
-        b64 = base64.b64encode(image_bytes).decode("ascii")
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.post(
-                GROQ_URL,
-                headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
-                json={
-                    "model": GROQ_VISION_MODEL,
-                    "messages": [
-                        {
-                            "role": "user",
-                            "content": [
-                                {
-                                    "type": "text",
-                                    "text": (
-                                        "Inspect this image. Return strict JSON with keys: "
-                                        "is_plant (bool), is_tomato_plant_or_fruit (bool), "
-                                        "subject (short 1-3 word label like 'tomato leaf', 'onion', 'dog', 'indoor object')."
-                                    ),
-                                },
-                                {"type": "image_url", "image_url": {"url": f"data:{image_mime};base64,{b64}"}},
-                            ],
-                        }
-                    ],
-                    "temperature": 0.0,
-                    "max_tokens": 100,
-                    "response_format": {"type": "json_object"},
-                },
-            )
-            if resp.status_code != 200:
-                return None
-            try:
-                parsed = json.loads(resp.json()["choices"][0]["message"]["content"])
-            except (KeyError, IndexError, TypeError, json.JSONDecodeError):
-                return None
-            if not isinstance(parsed, dict):
-                return None
-            subject = str(parsed.get("subject", "unknown object"))
-            if parsed.get("is_plant") is False:
-                _reject("NOT_A_PLANT", f"Detected '{subject}', not a plant. Please upload a clear Tomato leaf photo.")
-            if parsed.get("is_tomato_plant_or_fruit") is False:
-                _reject(
-                    "UNSUPPORTED_PLANT",
-                    f"Detected '{subject}'. This model only supports Tomato plants; please upload a Tomato leaf or fruit photo.",
+        payload_bytes = image_bytes
+        image_mime = "image/jpeg"
+        if len(image_bytes) > 120_000:
+            with Image.open(io.BytesIO(image_bytes)) as source:
+                image_format = (source.format or "").upper()
+                if image_format and image_format not in ALLOWED_FORMATS:
+                    _reject("UNSUPPORTED_FORMAT", "Upload a valid JPG, PNG, or WEBP image.", status_code=400)
+                payload_bytes = _encode_vision_thumbnail(source.convert("RGB"))
+        else:
+            with Image.open(io.BytesIO(image_bytes)) as source:
+                image_format = (source.format or "").upper()
+                image_mime = {"JPEG": "image/jpeg", "JPG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(
+                    image_format, "image/jpeg"
                 )
-            if parsed.get("is_plant") is not True or parsed.get("is_tomato_plant_or_fruit") is not True:
-                return None
-            return parsed
+
+        b64 = base64.b64encode(payload_bytes).decode("ascii")
+        client = get_http_client()
+        resp = await client.post(
+            GROQ_URL,
+            timeout=4.0,
+            headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+            json={
+                "model": GROQ_VISION_MODEL,
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": (
+                                    "Inspect this image. Return strict JSON with keys: "
+                                    "is_plant (bool), is_tomato_plant_or_fruit (bool), "
+                                    "subject (short 1-3 word label like 'tomato leaf', 'onion', 'dog', 'indoor object')."
+                                ),
+                            },
+                            {"type": "image_url", "image_url": {"url": f"data:{image_mime};base64,{b64}"}},
+                        ],
+                    }
+                ],
+                "temperature": 0.0,
+                "max_tokens": 80,
+                "response_format": {"type": "json_object"},
+            },
+        )
+        if resp.status_code != 200:
+            return None
+        try:
+            parsed = json.loads(resp.json()["choices"][0]["message"]["content"])
+        except (KeyError, IndexError, TypeError, json.JSONDecodeError):
+            return None
+        if not isinstance(parsed, dict):
+            return None
+        subject = str(parsed.get("subject", "unknown object"))
+        if parsed.get("is_plant") is False:
+            _reject("NOT_A_PLANT", f"Detected '{subject}', not a plant. Please upload a clear Tomato leaf photo.")
+        if parsed.get("is_tomato_plant_or_fruit") is False:
+            _reject(
+                "UNSUPPORTED_PLANT",
+                f"Detected '{subject}'. This model only supports Tomato plants; please upload a Tomato leaf or fruit photo.",
+            )
+        if parsed.get("is_plant") is not True or parsed.get("is_tomato_plant_or_fruit") is not True:
+            return None
+        return parsed
     except HTTPException:
         raise
     except Exception:
         return None
 
 
-def check_ood_entropy(probs: np.ndarray, max_prob_min: float = 0.48, max_entropy: float = 1.95) -> tuple[bool, float, float]:
+def check_ood_entropy(probs: np.ndarray, max_prob_min: float = 0.45, max_norm_entropy: float = 0.72) -> tuple[bool, float, float]:
     clipped = np.clip(probs, 1e-8, 1.0)
     entropy = float(-np.sum(clipped * np.log(clipped)))
+    norm_entropy = entropy / float(np.log(len(probs))) if len(probs) > 1 else 0.0
     max_prob = float(np.max(clipped))
-    is_ood = max_prob < max_prob_min or entropy > max_entropy
+    is_ood = max_prob < max_prob_min or norm_entropy > max_norm_entropy
     return is_ood, round(max_prob, 3), round(entropy, 3)

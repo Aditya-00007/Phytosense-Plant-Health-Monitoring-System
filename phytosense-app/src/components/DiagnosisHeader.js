@@ -6,6 +6,19 @@ import { useLanguage } from '../context/LanguageContext';
 import { Diagnosis } from '../models/Diagnosis';
 import { colors, radius, spacing } from '../theme';
 
+function HeadSummaryPill({ title, head, t }) {
+  if (!head) return null;
+  const healthy = head.label === 'Healthy';
+  const pct = Math.round((head.confidence || 0) * 100);
+  const badgeColor = healthy ? colors.ok : head.is_ood ? colors.warn : colors.danger;
+  return (
+    <View style={s.headRow}>
+      <Text style={s.headLabel}>{t(title)}</Text>
+      <Badge label={`${t(head.display_name || head.label)} (${pct}%)`} color={badgeColor} />
+    </View>
+  );
+}
+
 export default function DiagnosisHeader({ diagnosis }) {
   const { t } = useLanguage();
   const low = diagnosis.reviewRequired || Diagnosis.isLowConfidence(diagnosis);
@@ -27,18 +40,11 @@ export default function DiagnosisHeader({ diagnosis }) {
         <Text style={s.disease}>{t(diagnosis.disease)}</Text>
         <Text style={s.crop}>({t(diagnosis.crop)})</Text>
 
-        {diagnosis.pestResult || diagnosis.nutrientResult ? (
+        {diagnosis.diseaseResult || diagnosis.pestResult || diagnosis.nutrientResult ? (
           <View style={s.modelsBox}>
-            {diagnosis.pestResult ? (
-              <Text style={s.modelLine}>
-                {`${t('Pest')}: ${t(diagnosis.pestResult.display_name || diagnosis.pestResult.label)} (${Math.round((diagnosis.pestResult.confidence || 0) * 100)}%)`}
-              </Text>
-            ) : null}
-            {diagnosis.nutrientResult ? (
-              <Text style={s.modelLine}>
-                {`${t('Nutrient')}: ${t(diagnosis.nutrientResult.display_name || diagnosis.nutrientResult.label)} (${Math.round((diagnosis.nutrientResult.confidence || 0) * 100)}%)`}
-              </Text>
-            ) : null}
+            <HeadSummaryPill title="Disease" head={diagnosis.diseaseResult} t={t} />
+            <HeadSummaryPill title="Pest" head={diagnosis.pestResult} t={t} />
+            <HeadSummaryPill title="Nutrient" head={diagnosis.nutrientResult} t={t} />
           </View>
         ) : null}
 
@@ -71,8 +77,10 @@ const s = StyleSheet.create({
     marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
+    gap: 6,
   },
-  modelLine: { color: colors.text, fontSize: 13, fontWeight: '600', marginBottom: 2 },
+  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.xs },
+  headLabel: { color: colors.text, fontSize: 13, fontWeight: '700' },
   advisoryBox: {
     backgroundColor: colors.infoBg,
     borderLeftWidth: 4,
