@@ -3,6 +3,7 @@ import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'reac
 import { Video, ResizeMode } from 'expo-av';
 import { Ionicons } from '@expo/vector-icons';
 import Card from './Card';
+import { ErrorText } from './StateViews';
 import { timeAgo } from '../models/Post';
 import { useLanguage } from '../context/LanguageContext';
 import { colors, spacing } from '../theme';
@@ -104,7 +105,7 @@ export default function PostCard({ post, currentUserId, onLike, onAddComment, on
           ) : null}
         </View>
       ) : null}
-      {error ? <Text style={s.error}>{error}</Text> : null}
+      <ErrorText message={error ? t(error) : null} />
     </Card>
   );
 }
@@ -125,5 +126,4 @@ const s = StyleSheet.create({
   commentInput: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   commentField: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: spacing.sm, paddingVertical: 9, color: colors.text },
   send: { padding: spacing.sm },
-  error: { color: colors.danger, marginTop: spacing.xs },
 });

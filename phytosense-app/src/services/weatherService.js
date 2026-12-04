@@ -1,8 +1,7 @@
 import { OPENWEATHER_API_KEY } from '../config/env';
-import { storage } from '../utils/storage';
 
 const OWM_BASE = 'https://api.openweathermap.org/data/2.5';
-const CACHE_TTL_MS = 3600 * 1000; // 1 hour
+const CACHE_TTL_MS = 2 * 60 * 60 * 1000;
 const memCache = new Map();
 
 const WIND_DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
@@ -76,16 +75,8 @@ async function fetchOwm(endpoint, { coords, location } = {}) {
   const now = Date.now();
   const mem = memCache.get(key);
   if (mem && now - mem.ts < CACHE_TTL_MS) return mem.data;
-
-  const diskRaw = await storage.get(key);
-  if (diskRaw) {
-    try {
-      const parsed = JSON.parse(diskRaw);
-      if (parsed?.ts && now - parsed.ts < CACHE_TTL_MS && parsed.data) {
-        memCache.set(key, parsed);
-        return parsed.data;
-      }
-    } catch {}
+  if (mem) {
+    memCache.delete(key);
   }
 
   const params = new URLSearchParams({ appid: OPENWEATHER_API_KEY, units: 'metric' });
@@ -102,7 +93,6 @@ async function fetchOwm(endpoint, { coords, location } = {}) {
 
   const entry = { ts: now, data };
   memCache.set(key, entry);
-  await storage.set(key, JSON.stringify(entry));
   return data;
 }
 

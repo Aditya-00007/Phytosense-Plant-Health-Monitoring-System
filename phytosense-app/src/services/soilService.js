@@ -1,6 +1,5 @@
 import { USE_MOCK } from '../config/env';
-import { request } from './api';
-import { ENDPOINTS } from './endpoints';
+import { supabase, requireSupabaseConfig } from './supabase';
 import { getRegionFromLocation } from '../utils/profile';
 import { storage } from '../utils/storage';
 
@@ -61,14 +60,21 @@ export async function getSoilProfiles(userId = 'default') {
       return [];
     }
   }
-  const rows = await request(`${ENDPOINTS.soilProfiles}?user_id=${encodeURIComponent(userId)}`);
+  if (!userId || userId === 'default') return [];
+  requireSupabaseConfig();
+  const { data: rows, error } = await supabase
+    .from('soil_profiles')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(20);
+  if (error) throw error;
   return (Array.isArray(rows) ? rows : []).map(normalizeProfile);
 }
 
 export async function saveSoilProfile(userId = 'default', profile) {
   const parsedPh = parseFloat(profile.ph);
   const payload = {
-    user_id: userId,
     name: profile.name?.trim() || 'My Field Soil',
     moisture: Number(profile.moisture ?? 50),
     color_index: Number(profile.colorIndex ?? 0.38),
@@ -87,7 +93,13 @@ export async function saveSoilProfile(userId = 'default', profile) {
     await storage.set(`soil_profiles_${userId}`, JSON.stringify([saved, ...existing].slice(0, 20)));
     return saved;
   }
-
-  const created = await request(ENDPOINTS.soilProfiles, { method: 'POST', body: payload });
+  if (!userId || userId === 'default') throw new Error('Sign in to save a soil profile');
+  requireSupabaseConfig();
+  const { data: created, error } = await supabase
+    .from('soil_profiles')
+    .insert({ ...payload, user_id: userId })
+    .select('*')
+    .single();
+  if (error) throw error;
   return normalizeProfile(created);
 }

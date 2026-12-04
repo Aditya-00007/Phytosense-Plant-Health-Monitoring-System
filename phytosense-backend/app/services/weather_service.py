@@ -129,7 +129,9 @@ async def _fetch_weather_raw(location: Optional[str], lat: Optional[float], lon:
 
     rlat, rlon, rname = resolve_coords(location, lat, lon)
     try:
-        return await _fetch_open_meteo(rlat, rlon, rname)
+        data = await _fetch_open_meteo(rlat, rlon, rname)
+        _CACHE[key] = (time.time(), data)
+        return data
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Weather service unavailable: {exc}") from exc
 

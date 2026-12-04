@@ -47,6 +47,7 @@ export default function ScanView({ navigation }) {
         onChangeProfileName={c.setProfileName}
       />
 
+      <ErrorText message={t(c.soilLoadError)} />
       <ErrorText message={t(c.error)} />
       {c.error && c.imageUri ? (
         <View style={s.row}>

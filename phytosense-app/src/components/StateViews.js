@@ -1,5 +1,5 @@
-import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { ActivityIndicator, Alert, Platform, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '../theme';
 
 export function LoadingView() {
@@ -11,7 +11,18 @@ export function LoadingView() {
 }
 
 export function ErrorText({ message }) {
-  return message ? <Text style={s.error}>{message}</Text> : null;
+  const lastMessage = useRef(null);
+  useEffect(() => {
+    if (!message) {
+      lastMessage.current = null;
+      return;
+    }
+    if (lastMessage.current === message) return;
+    lastMessage.current = message;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') window.alert(message);
+    else Alert.alert('Something went wrong', message);
+  }, [message]);
+  return null;
 }
 
 export function EmptyText({ message }) {
@@ -20,6 +31,5 @@ export function EmptyText({ message }) {
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
-  error: { color: colors.danger, marginBottom: spacing.sm },
   empty: { color: colors.muted, textAlign: 'center', padding: spacing.lg },
 });

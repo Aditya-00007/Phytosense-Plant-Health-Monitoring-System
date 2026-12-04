@@ -19,8 +19,8 @@ async def predict_plant(
     lon: Optional[float] = Form(None),
     location: Optional[str] = Form(None),
     plant_age: Optional[str] = Form(None),
-    soil_profile_id: Optional[int] = Form(None),
     soil_json: Optional[str] = Form(None),
+    weather_json: Optional[str] = Form(None),
     language: str = Form("en"),
 ):
     if image.content_type and image.content_type.lower() not in ALLOWED_TYPES:
@@ -31,6 +31,7 @@ async def predict_plant(
 
     data = await image.read()
     soil_payload = None
+    weather_payload = None
     if soil_json:
         try:
             parsed = json.loads(soil_json)
@@ -38,6 +39,13 @@ async def predict_plant(
                 soil_payload = parsed
         except json.JSONDecodeError:
             soil_payload = None
+    if weather_json:
+        try:
+            parsed = json.loads(weather_json)
+            if isinstance(parsed, dict):
+                weather_payload = parsed
+        except json.JSONDecodeError:
+            weather_payload = None
 
     return await diagnose_plant(
         image_bytes=data,
@@ -46,7 +54,7 @@ async def predict_plant(
         lon=lon,
         location=location,
         plant_age=plant_age,
-        soil_profile_id=soil_profile_id,
         soil_payload=soil_payload,
+        weather_payload=weather_payload,
         language=language.strip() or "en",
     )

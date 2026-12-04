@@ -43,24 +43,29 @@ export function useCommunityController() {
     setPosts((prev) => [post, ...prev]);
     setText('');
     setMedia([]);
+    return post;
   });
 
   const pickMedia = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setLoadError('Photo library permission is needed to attach media');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.All,
-      allowsMultipleSelection: true,
-      selectionLimit: 4,
-      quality: 0.8,
-      videoMaxDuration: 60,
-    });
-    if (!result.canceled) {
-      setLoadError(null);
-      setMedia(result.assets.slice(0, 4));
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setLoadError('Photo library permission is needed to attach media');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.All,
+        allowsMultipleSelection: true,
+        selectionLimit: 4,
+        quality: 0.8,
+        videoMaxDuration: 60,
+      });
+      if (!result.canceled) {
+        setLoadError(null);
+        setMedia(result.assets.slice(0, 4));
+      }
+    } catch (error) {
+      setLoadError(error.message || 'Could not select that media file');
     }
   };
 

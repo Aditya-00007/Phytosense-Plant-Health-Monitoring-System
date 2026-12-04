@@ -49,8 +49,8 @@ export async function diagnose({
   coords,
   location,
   plantAge,
-  soilProfileId,
   soilPayload,
+  weather,
   language = 'en',
 }) {
   if (USE_MOCK) return Diagnosis.fromApi(await mock.diagnose({ crop, language }), imageUri);
@@ -70,8 +70,27 @@ export async function diagnose({
   }
   if (location) form.append('location', location);
   if (plantAge) form.append('plant_age', plantAge);
-  if (soilProfileId != null) form.append('soil_profile_id', String(soilProfileId));
   if (soilPayload) form.append('soil_json', JSON.stringify(soilPayload));
+  if (weather) {
+    form.append('weather_json', JSON.stringify({
+      temp: weather.temp,
+      feels_like: weather.feelsLike,
+      condition: weather.condition,
+      humidity: weather.humidity,
+      pressure: weather.pressure,
+      wind_speed: weather.windSpeed,
+      wind_dir: weather.windDir,
+      rain_1h: weather.rain1h,
+      clouds: weather.clouds,
+      icon: weather.icon,
+      location_name: weather.locationName,
+      uv_index: weather.uvIndex,
+      uv_risk: weather.uvRisk,
+      solar_radiation: weather.solarRadiation,
+      et0: weather.et0,
+      tomato_advice: weather.tomatoAdvice,
+    }));
+  }
 
   const raw = await request(ENDPOINTS.diagnose, { method: 'POST', form });
   return Diagnosis.fromApi(raw, imageUri);

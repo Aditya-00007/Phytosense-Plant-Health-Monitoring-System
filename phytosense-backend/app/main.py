@@ -4,26 +4,33 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import CORS_ORIGINS
-from app.core.database import init_db
+from app.core.config import CORS_ORIGINS, DEFAULT_CITY_ID
 from app.core.http_client import close_http_client, init_http_client
-from app.routers.auth import router as auth_router
 from app.routers.community_media import router as community_media_router
 from app.routers.market import router as market_router
 from app.routers.plant import router as plant_router
-from app.routers.soil import router as soil_router
 from app.routers.translate import router as translate_router
 from app.routers.weather import router as weather_router
 from app.services.model_registry import get_models_status, preload_all_models
+from app.services.weather_service import get_current_weather
 
 logger = logging.getLogger(__name__)
 
 
+async def _warm_default_weather() -> None:
+    try:
+        await get_current_weather(location="Nashik", city_id=DEFAULT_CITY_ID)
+        logger.info("Default weather cache warmed for Nashik (city_id=%s)", DEFAULT_CITY_ID)
+    except Exception:
+        logger.exception("Could not warm default weather cache; weather endpoints will fetch on demand")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db()
     init_http_client()
-    status = await asyncio.to_thread(preload_all_models)
+    model_task = asyncio.create_task(asyncio.to_thread(preload_all_models))
+    weather_task = asyncio.create_task(_warm_default_weather())
+    status, _ = await asyncio.gather(model_task, weather_task)
     logger.info("Startup models preloaded: %s", status)
     try:
         yield
@@ -41,10 +48,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth_router)
 app.include_router(community_media_router)
 app.include_router(plant_router)
-app.include_router(soil_router)
 app.include_router(weather_router)
 app.include_router(translate_router)
 app.include_router(market_router)

@@ -1,17 +1,16 @@
 import asyncio
-from datetime import datetime
 import logging
 import time
 from typing import Optional
 
 from fastapi import HTTPException
 
-from app.core.database import get_conn
 from app.schemas.plant import DiagnosisResponse, ModelHeadResult
+from app.schemas.weather import WeatherResponse
 from app.services.advisory import generate_explainable_advisory, retrieve_plant_kb
 from app.services.heuristics import analyze_context
 from app.services.model_registry import predict_all_heads
-from app.services.soil_service import get_soil_profile_by_id, resolve_implicit_soil
+from app.services.soil_service import resolve_implicit_soil
 from app.services.validation import validate_and_preprocess, verify_tomato_subject
 from app.services.weather_service import get_current_weather
 
@@ -21,12 +20,9 @@ CRITICAL_DISEASES = {"Late Blight", "Tomato Spotted Wilt Virus", "Tomato Yellow 
 
 
 def _resolve_soil_sync(
-    soil_profile_id: Optional[int],
     soil_payload: Optional[dict],
     location: Optional[str],
 ) -> Optional[dict]:
-    if soil_profile_id is not None:
-        return get_soil_profile_by_id(soil_profile_id)
     if soil_payload:
         return soil_payload
     if location:
@@ -76,8 +72,8 @@ async def diagnose_plant(
     lon: Optional[float] = None,
     location: Optional[str] = None,
     plant_age: Optional[str] = None,
-    soil_profile_id: Optional[int] = None,
     soil_payload: Optional[dict] = None,
+    weather_payload: Optional[dict] = None,
     language: str = "en",
 ) -> DiagnosisResponse:
     request_started = time.perf_counter()
@@ -89,6 +85,11 @@ async def diagnose_plant(
     stage_started = time.perf_counter()
 
     async def optional_weather():
+        if weather_payload:
+            try:
+                return WeatherResponse.model_validate(weather_payload)
+            except Exception:
+                logger.warning("Ignoring invalid cached weather context supplied by app")
         try:
             return await asyncio.wait_for(
                 get_current_weather(location=location, lat=lat, lon=lon),
@@ -101,7 +102,7 @@ async def diagnose_plant(
         verify_tomato_subject(validated.thumb_bytes),
         asyncio.to_thread(predict_all_heads, validated.rgb_array),
         optional_weather(),
-        asyncio.to_thread(_resolve_soil_sync, soil_profile_id, soil_payload, location),
+        asyncio.to_thread(_resolve_soil_sync, soil_payload, location),
     )
     (disease, d_conf, d_ood), (pest, p_conf, p_ood), (nutrient, n_conf, n_ood) = model_results
     parallel_ms = (time.perf_counter() - stage_started) * 1000
@@ -155,18 +156,6 @@ async def diagnose_plant(
         language=language,
     )
     advisory_ms = (time.perf_counter() - stage_started) * 1000
-
-    try:
-        with get_conn() as conn:
-            conn.execute(
-                """
-                INSERT INTO scan_history (crop, disease, pest, nutrient, overall_status, soil_profile_id, language, summary, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (crop, disease, pest, nutrient, overall_status, soil_profile_id, language, explanations["summary"], datetime.utcnow().isoformat()),
-            )
-    except Exception:
-        pass
 
     logger.info(
         "crop_scan_latency_ms preprocess=%.0f parallel_vision_models_weather_soil=%.0f advisory=%.0f total=%.0f image_bytes=%d thumb_bytes=%d",

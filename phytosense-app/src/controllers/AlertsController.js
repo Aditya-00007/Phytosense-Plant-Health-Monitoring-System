@@ -18,7 +18,7 @@ export function useAlertsController() {
   const [error, setError] = useState(null);
 
   const load = useCallback(
-    async (overrideLocation) => {
+    async (overrideLocation, forceRefresh = false) => {
       try {
         setError(null);
         const manualLoc = (overrideLocation ?? activeLocation).trim();
@@ -29,6 +29,7 @@ export function useAlertsController() {
           getWeatherBundle({
             coords,
             location: location || (coords ? '' : 'Pune, IN'),
+            forceRefresh,
           }),
           getTomatoMarketPrices(location || 'Pune'),
         ]);
@@ -50,7 +51,7 @@ export function useAlertsController() {
 
   const refresh = async () => {
     setRefreshing(true);
-    await load();
+    await load(undefined, true);
     setRefreshing(false);
   };
 
@@ -58,7 +59,7 @@ export function useAlertsController() {
     const loc = customLocation.trim();
     setActiveLocation(loc);
     setRefreshing(true);
-    await load(loc);
+    await load(loc, true);
     setRefreshing(false);
   };
 
