@@ -12,6 +12,7 @@ create table if not exists public.farmer_profiles (
   income text,
   primary_crops text[] not null default '{}',
   secondary_crops text[] not null default '{}',
+  receive_weather_alerts boolean not null default true,
   preferred_language text not null default 'English',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -31,7 +32,7 @@ create table if not exists public.post_media (
   id uuid primary key default gen_random_uuid(),
   post_id uuid not null references public.posts (id) on delete cascade,
   media_type text not null check (media_type in ('image', 'video')),
-  storage_provider text not null default 'r2',
+  storage_provider text not null default 'cloudinary',
   object_key text not null unique,
   content_type text,
   size_bytes bigint check (size_bytes is null or size_bytes >= 0),

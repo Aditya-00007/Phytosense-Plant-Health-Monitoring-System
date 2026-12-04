@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
+import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../context/AuthContext';
 import { CROPS } from '../config/crops';
-import { createPost, getPosts } from '../services/communityService';
+import {
+  addPostComment,
+  createPost,
+  deletePost,
+  getPostComments,
+  getPosts,
+  togglePostLike,
+} from '../services/communityService';
 import { getMainCrop } from '../utils/profile';
 import { useAction } from '../utils/useAction';
 
@@ -9,27 +17,79 @@ export function useCommunityController() {
   const { user } = useAuth();
   const [posts, setPosts] = useState([]);
   const [text, setText] = useState('');
+  const [media, setMedia] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(null);
 
   const load = useCallback(async () => {
     try {
       setLoadError(null);
-      setPosts(await getPosts());
+      setPosts(await getPosts(user?.id));
     } catch (e) {
       setLoadError(e.message);
     }
-  }, []);
+  }, [user?.id]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
   const postAction = useAction(async () => {
-    const post = await createPost({ text: text.trim(), crop: getMainCrop(user) || CROPS[0], author: user?.name });
+    if (!user?.id) throw new Error('Sign in to create a post');
+    const post = await createPost({
+      text: text.trim(),
+      crop: getMainCrop(user) || CROPS[0],
+      userId: user.id,
+      media,
+    });
     setPosts((prev) => [post, ...prev]);
     setText('');
+    setMedia([]);
   });
+
+  const pickMedia = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setLoadError('Photo library permission is needed to attach media');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.All,
+      allowsMultipleSelection: true,
+      selectionLimit: 4,
+      quality: 0.8,
+      videoMaxDuration: 60,
+    });
+    if (!result.canceled) {
+      setLoadError(null);
+      setMedia(result.assets.slice(0, 4));
+    }
+  };
+
+  const likePost = async (post) => {
+    if (!user?.id) throw new Error('Sign in to like a post');
+    setPosts((prev) => prev.map((item) => item.id === post.id
+      ? { ...item, isLiked: !post.isLiked, likes: Math.max(0, item.likes + (post.isLiked ? -1 : 1)) }
+      : item));
+    try {
+      await togglePostLike(post.id, user.id, post.isLiked);
+    } catch (error) {
+      await load();
+      throw error;
+    }
+  };
+
+  const commentOnPost = async (postId, commentText) => {
+    if (!user?.id) throw new Error('Sign in to comment');
+    const comment = await addPostComment(postId, commentText, user.id);
+    setPosts((prev) => prev.map((item) => item.id === postId
+      ? { ...item, comments: item.comments + 1 }
+      : item));
+    return comment;
+  };
+
+  const removePost = async (postId) => {
+    await deletePost(postId);
+    setPosts((prev) => prev.filter((item) => item.id !== postId));
+  };
 
   const refresh = async () => {
     setRefreshing(true);
@@ -38,14 +98,9 @@ export function useCommunityController() {
   };
 
   return {
-    posts,
-    text,
-    setText,
-    submit: () => postAction.run(),
-    posting: postAction.loading,
-    postError: postAction.error,
-    loadError,
-    refreshing,
-    refresh,
+    posts, text, setText, media, setMedia, pickMedia, userId: user?.id,
+    submit: () => postAction.run(), posting: postAction.loading,
+    postError: postAction.error, loadError, refreshing, refresh,
+    likePost, commentOnPost, removePost, getComments: getPostComments,
   };
 }

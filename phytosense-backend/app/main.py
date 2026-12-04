@@ -8,7 +8,7 @@ from app.core.config import CORS_ORIGINS
 from app.core.database import init_db
 from app.core.http_client import close_http_client, init_http_client
 from app.routers.auth import router as auth_router
-from app.routers.community import router as community_router
+from app.routers.community_media import router as community_media_router
 from app.routers.market import router as market_router
 from app.routers.plant import router as plant_router
 from app.routers.soil import router as soil_router
@@ -42,7 +42,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
-app.include_router(community_router)
+app.include_router(community_media_router)
 app.include_router(plant_router)
 app.include_router(soil_router)
 app.include_router(weather_router)

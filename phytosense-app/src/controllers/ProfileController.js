@@ -6,7 +6,6 @@ import { getFarmSizeCategory, getRegionFromLocation } from '../utils/profile';
 function toForm(user) {
   return {
     name: user?.name ?? '',
-    phone: user?.phone ?? '',
     farmLocation: user?.farmLocation ?? '',
     farmSize: user?.farmSize ?? '',
     farmingType: user?.farmingType ?? 'Conventional',

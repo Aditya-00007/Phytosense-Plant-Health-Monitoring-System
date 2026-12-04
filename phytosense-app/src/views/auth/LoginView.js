@@ -18,7 +18,7 @@ export default function LoginView({ navigation }) {
       <LanguageSelector style={{ justifyContent: 'flex-end', marginBottom: spacing.xs }} />
       <Brand subtitle="AI powered plant health monitoring" />
       <Card>
-        <TextField label={t('Email')} value={c.email} onChangeText={c.setEmail} keyboardType="email-address" autoCapitalize="none" />
+        <TextField label={t('Mobile Number')} value={c.phone} onChangeText={c.setPhone} keyboardType="phone-pad" placeholder="+919876543210" />
         <TextField label={t('Password')} value={c.password} onChangeText={c.setPassword} secureTextEntry />
         <ErrorText message={t(c.error)} />
         <Button title={t('Sign in')} onPress={c.submit} loading={c.loading} />

@@ -2,68 +2,70 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { setToken } from '../services/api';
 import * as authService from '../services/authService';
 import { User } from '../models/User';
-import { storage } from '../utils/storage';
+import { supabase } from '../services/supabase';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [tokenState, setTokenState] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Restore a saved session on app start.
   useEffect(() => {
-    (async () => {
-      const saved = await storage.get('session');
-      if (saved) {
-        const s = JSON.parse(saved);
-        setToken(s.token);
-        setTokenState(s.token);
-        setUser(User.fromApi(s.user));
-      }
+    let active = true;
+    const applySession = (session) => {
+      setToken(session?.access_token || null);
+      setUser(session?.user ? User.fromApi({
+        id: session.user.id,
+        phone: session.user.phone,
+        profile_name: session.user.user_metadata?.profile_name,
+        farm_location: session.user.user_metadata?.farm_location,
+      }) : null);
       setLoading(false);
-    })();
+      if (session?.user) {
+        Promise.resolve().then(() => authService.getProfile(session.user)).then((profile) => {
+          if (active && profile) setUser(profile);
+        }).catch(() => {});
+      }
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => applySession(session));
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !error) applySession(data.session);
+      else if (active) setLoading(false);
+    }).catch(() => {
+      if (active) setLoading(false);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
-  const startSession = useCallback(async (session) => {
-    setToken(session.token);
-    setTokenState(session.token);
-    setUser(session.user);
-    await storage.set('session', JSON.stringify(session));
+  const signIn = useCallback((phone, password) => authService.login(phone, password), []);
+
+  const signUp = useCallback((name, phone, password, extra) =>
+    authService.register(name, phone, password, extra), []);
+
+  const verifyPhone = useCallback(async (phone, code, profile) => {
+    const verifiedUser = await authService.verifyPhone(phone, code, profile);
+    return verifiedUser;
   }, []);
 
-  const signIn = useCallback(
-    async (email, password) => startSession(await authService.login(email, password)),
-    [startSession],
-  );
+  const resendPhoneCode = useCallback((phone) => authService.resendPhoneCode(phone), []);
 
-  const signUp = useCallback(
-    async (name, email, password, extra) =>
-      startSession(await authService.register(name, email, password, extra)),
-    [startSession],
-  );
+  const updateProfile = useCallback(async (updates) => {
+    const updatedUser = await authService.updateProfile(user?.id, updates);
+    setUser(updatedUser);
+    return updatedUser;
+  }, [user?.id]);
 
-  const updateProfile = useCallback(
-    async (updates) => {
-      const updatedUser = await authService.updateProfile(user, updates);
-      setUser(updatedUser);
-      await storage.set('session', JSON.stringify({ token: tokenState, user: updatedUser }));
-      return updatedUser;
-    },
-    [user, tokenState],
-  );
-
-  const signOut = useCallback(async () => {
-    setToken(null);
-    setTokenState(null);
-    setUser(null);
-    await storage.remove('session');
-  }, []);
+  const signOut = useCallback(() => authService.signOut(), []);
 
   const value = useMemo(
-    () => ({ user, loading, signIn, signUp, updateProfile, signOut }),
-    [user, loading, signIn, signUp, updateProfile, signOut],
+    () => ({ user, loading, signIn, signUp, verifyPhone, resendPhoneCode, updateProfile, signOut }),
+    [user, loading, signIn, signUp, verifyPhone, resendPhoneCode, updateProfile, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

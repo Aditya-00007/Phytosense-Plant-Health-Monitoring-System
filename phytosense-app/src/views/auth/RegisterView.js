@@ -18,13 +18,23 @@ export default function RegisterView({ navigation }) {
       <LanguageSelector style={{ justifyContent: 'flex-end', marginBottom: spacing.xs }} />
       <Brand subtitle="Create your farmer account" />
       <Card>
-        <TextField label={t('Full Name*')} value={c.name} onChangeText={c.setName} placeholder={t('Enter your full name')} />
-        <TextField label={t('Email*')} value={c.email} onChangeText={c.setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="you@example.com" />
-        <TextField label={t('Password*')} value={c.password} onChangeText={c.setPassword} secureTextEntry placeholder={t('Minimum 6 characters')} />
-        <TextField label={t('Farm Location (optional)')} value={c.farmLocation} onChangeText={c.setFarmLocation} placeholder="e.g., Pune, Maharashtra" />
-        <TextField label={t('Phone Number (optional)')} value={c.phone} onChangeText={c.setPhone} keyboardType="phone-pad" placeholder={t('For SMS weather alerts')} />
-        <ErrorText message={t(c.error)} />
-        <Button title={t('Sign up')} onPress={c.submit} loading={c.loading} />
+        {c.pendingPhone ? (
+          <>
+            <TextField label={t('SMS verification code')} value={c.verificationCode} onChangeText={c.setVerificationCode} keyboardType="number-pad" />
+            <ErrorText message={t(c.error)} />
+            <Button title={t('Verify phone')} onPress={c.verify} loading={c.loading} disabled={!c.verificationCode.trim()} />
+            <Button title={t('Resend code')} variant="outline" onPress={c.resendCode} loading={c.resending} />
+          </>
+        ) : (
+          <>
+            <TextField label={t('Full Name*')} value={c.name} onChangeText={c.setName} placeholder={t('Enter your full name')} />
+            <TextField label={t('Mobile Number*')} value={c.phone} onChangeText={c.setPhone} keyboardType="phone-pad" placeholder="+919876543210" />
+            <TextField label={t('Password*')} value={c.password} onChangeText={c.setPassword} secureTextEntry placeholder={t('Minimum 8 characters')} />
+            <TextField label={t('Farm Location (optional)')} value={c.farmLocation} onChangeText={c.setFarmLocation} placeholder="e.g., Pune, Maharashtra" />
+            <ErrorText message={t(c.error)} />
+            <Button title={t('Sign up')} onPress={c.submit} loading={c.loading} />
+          </>
+        )}
         <Button title={t('I already have an account')} variant="outline" onPress={() => navigation.goBack()} />
       </Card>
     </ScreenContainer>

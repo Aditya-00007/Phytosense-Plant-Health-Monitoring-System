@@ -17,10 +17,23 @@ export default function CommunityView() {
         onSubmit={c.submit}
         loading={c.posting}
         error={t(c.postError)}
+        media={c.media}
+        onPickMedia={c.pickMedia}
+        onRemoveMedia={(index) => c.setMedia((prev) => prev.filter((_, i) => i !== index))}
       />
       <ErrorText message={t(c.loadError)} />
       {c.posts.length ? (
-        c.posts.map((p) => <PostCard key={p.id} post={p} />)
+        c.posts.map((p) => (
+          <PostCard
+            key={p.id}
+            post={p}
+            currentUserId={c.userId}
+            onLike={() => c.likePost(p)}
+            onAddComment={(value) => c.commentOnPost(p.id, value)}
+            onLoadComments={() => c.getComments(p.id)}
+            onDelete={() => c.removePost(p.id)}
+          />
+        ))
       ) : (
         <EmptyText message={t('No posts yet. Be the first to share.')} />
       )}

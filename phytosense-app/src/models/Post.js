@@ -2,11 +2,14 @@ export const Post = {
   fromApi(raw = {}) {
     return {
       id: String(raw.id ?? raw._id),
+      authorId: String(raw.author_id ?? raw.authorId ?? ''),
       author: raw.author ?? raw.user ?? 'Farmer',
       crop: raw.crop ?? '',
       text: raw.text ?? raw.content ?? '',
       likes: raw.likes ?? 0,
       comments: raw.comments ?? 0,
+      isLiked: Boolean(raw.isLiked ?? raw.is_liked),
+      media: Array.isArray(raw.media) ? raw.media : [],
       createdAt: raw.createdAt ?? raw.created_at ?? Date.now(),
     };
   },

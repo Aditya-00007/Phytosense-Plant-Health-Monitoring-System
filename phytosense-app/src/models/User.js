@@ -2,7 +2,7 @@ export const User = {
   fromApi(raw = {}) {
     return {
       id: String(raw.id ?? raw._id ?? ''),
-      name: raw.name ?? raw.username ?? 'Farmer',
+      name: raw.name ?? raw.profile_name ?? raw.username ?? 'Farmer',
       email: raw.email ?? '',
       phone: raw.phone ?? '',
       farmLocation: raw.farmLocation ?? raw.farm_location ?? '',
@@ -11,8 +11,12 @@ export const User = {
       irrigation: raw.irrigation ?? 'Drip',
       waterAvailability: raw.waterAvailability ?? raw.Water_Availability ?? raw.water_availability ?? 'Medium',
       income: raw.income ?? raw.Income ?? '',
-      primaryCrops: raw.primaryCrops ?? raw.primary_crops ?? '',
-      secondaryCrops: raw.secondaryCrops ?? raw.secondary_crops ?? '',
+      primaryCrops: Array.isArray(raw.primaryCrops ?? raw.primary_crops)
+        ? (raw.primaryCrops ?? raw.primary_crops).join(', ')
+        : raw.primaryCrops ?? raw.primary_crops ?? '',
+      secondaryCrops: Array.isArray(raw.secondaryCrops ?? raw.secondary_crops)
+        ? (raw.secondaryCrops ?? raw.secondary_crops).join(', ')
+        : raw.secondaryCrops ?? raw.secondary_crops ?? '',
       receiveWeatherAlerts: raw.receiveWeatherAlerts ?? raw.receive_weather_alerts ?? true,
       preferredLanguage: raw.preferredLanguage ?? raw.preferred_language ?? 'English',
       lastUpdated: raw.lastUpdated ?? raw.last_updated ?? null,

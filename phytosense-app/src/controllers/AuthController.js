@@ -2,57 +2,55 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useAction } from '../utils/useAction';
 
-const EMAIL_RE = /^\S+@\S+\.\S+$/;
+const PHONE_RE = /^\+[1-9]\d{7,14}$/;
 
 export function useLoginController() {
   const { signIn } = useAuth();
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const action = useAction(() => signIn(email.trim(), password));
+  const action = useAction(() => signIn(phone.trim(), password));
 
   const submit = () => {
-    if (!EMAIL_RE.test(email.trim())) return action.setError('Enter a valid email address');
+    if (!PHONE_RE.test(phone.replace(/[\s()-]/g, ''))) return action.setError('Enter a phone number with country code, such as +919876543210');
     if (password.length < 6) return action.setError('Password must be at least 6 characters');
     action.run();
   };
 
-  return { email, setEmail, password, setPassword, submit, loading: action.loading, error: action.error };
+  return { phone, setPhone, password, setPassword, submit, loading: action.loading, error: action.error };
 }
 
 export function useRegisterController() {
-  const { signUp } = useAuth();
+  const { signUp, verifyPhone, resendPhoneCode } = useAuth();
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [farmLocation, setFarmLocation] = useState('');
   const [phone, setPhone] = useState('');
-  const action = useAction(() =>
-    signUp(name.trim(), email.trim(), password, {
-      farmLocation: farmLocation.trim(),
-      phone: phone.trim(),
-    }),
-  );
+  const [verificationCode, setVerificationCode] = useState('');
+  const [pendingPhone, setPendingPhone] = useState(null);
+  const action = useAction(async () => {
+    const result = await signUp(name.trim(), phone.trim(), password, { farmLocation: farmLocation.trim() });
+    if (result?.needsPhoneVerification) setPendingPhone(result.phone);
+  });
+  const verifyAction = useAction(async () => {
+    await verifyPhone(pendingPhone, verificationCode, { name: name.trim(), farmLocation: farmLocation.trim() });
+    setPendingPhone(null);
+  });
+  const resendAction = useAction(() => resendPhoneCode(pendingPhone));
 
   const submit = () => {
     if (!name.trim()) return action.setError('Enter your name');
-    if (!EMAIL_RE.test(email.trim())) return action.setError('Enter a valid email address');
-    if (password.length < 6) return action.setError('Password must be at least 6 characters');
+    if (!PHONE_RE.test(phone.replace(/[\s()-]/g, ''))) return action.setError('Enter a phone number with country code, such as +919876543210');
+    if (password.length < 8) return action.setError('Password must be at least 8 characters');
     action.run();
   };
 
   return {
-    name,
-    setName,
-    email,
-    setEmail,
-    password,
-    setPassword,
-    farmLocation,
-    setFarmLocation,
-    phone,
-    setPhone,
-    submit,
-    loading: action.loading,
-    error: action.error,
+    name, setName, phone, setPhone, password, setPassword,
+    farmLocation, setFarmLocation, verificationCode, setVerificationCode,
+    pendingPhone, verify: () => verifyAction.run(),
+    resendCode: () => resendAction.run(),
+    submit, loading: action.loading || verifyAction.loading,
+    resending: resendAction.loading,
+    error: verifyAction.error || resendAction.error || action.error,
   };
 }

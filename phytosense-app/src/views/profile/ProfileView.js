@@ -33,7 +33,7 @@ export default function ProfileView() {
       <Card style={s.headerCard}>
         <Ionicons name="person-circle" size={72} color={colors.primary} />
         <Text style={s.name}>{user?.name}</Text>
-        <Text style={s.email}>{user?.email}</Text>
+        <Text style={s.email}>{user?.phone}</Text>
         <View style={s.badges}>
           {c.region ? <Badge label={c.region} color={colors.primary} /> : null}
           {c.sizeCategory !== 'Unknown' ? <Badge label={`${t(c.sizeCategory)} Farm`} color={colors.primaryMid} /> : null}
@@ -54,7 +54,6 @@ export default function ProfileView() {
           <Card style={s.section}>
             <Text style={s.sectionTitle}>{t('Personal Information')}</Text>
             <TextField label={t('Full Name')} value={form.name} onChangeText={(v) => c.setField('name', v)} />
-            <TextField label={t('Phone Number')} value={form.phone} onChangeText={(v) => c.setField('phone', v)} keyboardType="phone-pad" placeholder="e.g., +91 98765 43210" />
             <TextField label={t('Farm Location')} value={form.farmLocation} onChangeText={(v) => c.setField('farmLocation', v)} placeholder="e.g., Pune, Maharashtra" />
           </Card>
 

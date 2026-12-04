@@ -1,35 +1,147 @@
-import { USE_MOCK } from '../config/env';
-import { request } from './api';
-import { ENDPOINTS } from './endpoints';
-import { mock } from './mock';
+import { supabase, requireSupabaseConfig } from './supabase';
 import { User } from '../models/User';
 
-const toSession = (raw) => ({ user: User.fromApi(raw.user), token: raw.token });
+const normalizePhone = (phone) => phone.replace(/[\s()-]/g, '');
 
-export async function login(email, password) {
-  const raw = USE_MOCK
-    ? await mock.login(email)
-    : await request(ENDPOINTS.login, { method: 'POST', body: { email, password } });
-  return toSession(raw);
-}
-
-export async function register(name, email, password, extra = {}) {
-  const raw = USE_MOCK
-    ? await mock.register(name, email, extra)
-    : await request(ENDPOINTS.register, {
-        method: 'POST',
-        body: { name, email, password, phone: extra.phone, farm_location: extra.farmLocation },
-      });
-  return toSession(raw);
-}
-
-export async function updateProfile(currentUser, updates) {
-  if (USE_MOCK) {
-    return User.fromApi(await mock.updateProfile(currentUser, updates));
+function presentAuthError(error) {
+  const message = error?.message || 'Authentication failed. Please try again.';
+  if (/phone provider.*(not enabled|disabled)|phone.*provider.*disabled/i.test(message)) {
+    return new Error('Phone sign-in is disabled in Supabase. Enable Authentication > Providers > Phone, then configure its SMS provider.');
   }
-  const raw = await request(ENDPOINTS.profile, {
-    method: 'PUT',
-    body: User.toApi(updates),
+  if (/sms provider.*(not configured|missing|invalid)/i.test(message)) {
+    return new Error('Supabase phone sign-in needs a working SMS provider. Check the Twilio settings under Authentication > Providers > Phone.');
+  }
+  return error || new Error(message);
+}
+
+function mapAuthUser(authUser, profile = {}) {
+  const metadata = authUser?.user_metadata || {};
+  return User.fromApi({
+    id: authUser?.id,
+    phone: authUser?.phone || '',
+    profile_name: profile.profile_name || metadata.profile_name || 'Farmer',
+    farm_location: profile.farm_location || metadata.farm_location || '',
+    farm_size: profile.farm_size || metadata.farm_size || '',
+    farming_type: profile.farming_type || metadata.farming_type || 'Conventional',
+    irrigation: profile.irrigation || metadata.irrigation || 'Drip',
+    water_availability: profile.water_availability || metadata.water_availability || 'Medium',
+    income: profile.income || metadata.income || '',
+    primary_crops: profile.primary_crops || metadata.primary_crops || '',
+    secondary_crops: profile.secondary_crops || metadata.secondary_crops || '',
+    receive_weather_alerts: profile.receive_weather_alerts ?? metadata.receive_weather_alerts ?? true,
+    preferred_language: profile.preferred_language || metadata.preferred_language || 'English',
+    last_updated: profile.updated_at || null,
   });
-  return User.fromApi(raw.user ?? raw);
+}
+
+async function userFromSession(authUser) {
+  if (!authUser) return null;
+  const { data, error } = await supabase
+    .from('farmer_profiles')
+    .select('*')
+    .eq('user_id', authUser.id)
+    .maybeSingle();
+  if (error) throw presentAuthError(error);
+  return mapAuthUser(authUser, data || {});
+}
+
+export async function getSession() {
+  requireSupabaseConfig();
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw presentAuthError(error);
+  return data.session;
+}
+
+export async function getProfile(authUser) {
+  requireSupabaseConfig();
+  return userFromSession(authUser);
+}
+
+export async function login(phone, password) {
+  requireSupabaseConfig();
+  const { data, error } = await supabase.auth.signInWithPassword({
+    phone: normalizePhone(phone),
+    password,
+  });
+  if (error) throw presentAuthError(error);
+  return userFromSession(data.user);
+}
+
+export async function register(name, phone, password, extra = {}) {
+  requireSupabaseConfig();
+  const { data, error } = await supabase.auth.signUp({
+    phone: normalizePhone(phone),
+    password,
+    options: {
+      data: {
+        profile_name: name,
+        farm_location: extra.farmLocation || '',
+        farm_size: extra.farmSize || '',
+        farming_type: extra.farmingType || 'Conventional',
+        irrigation: extra.irrigation || 'Drip',
+        water_availability: extra.waterAvailability || 'Medium',
+        income: extra.income || '',
+        primary_crops: extra.primaryCrops || '',
+        secondary_crops: extra.secondaryCrops || '',
+      },
+    },
+  });
+  if (error) throw presentAuthError(error);
+  if (data.session) {
+    const user = await updateProfile(data.user.id, { name, ...extra });
+    return { user, needsPhoneVerification: false };
+  }
+  return { user: null, needsPhoneVerification: true, phone: normalizePhone(phone) };
+}
+
+export async function verifyPhone(phone, token, profile = {}) {
+  requireSupabaseConfig();
+  const { data, error } = await supabase.auth.verifyOtp({
+    phone: normalizePhone(phone),
+    token: token.trim(),
+    type: 'sms',
+  });
+  if (error) throw error;
+  return updateProfile(data.user.id, profile);
+}
+
+export async function resendPhoneCode(phone) {
+  requireSupabaseConfig();
+  const { error } = await supabase.auth.resend({ type: 'sms', phone: normalizePhone(phone) });
+  if (error) throw error;
+}
+
+export async function updateProfile(userId, updates) {
+  requireSupabaseConfig();
+  const row = {
+    profile_name: updates.name?.trim() || 'Farmer',
+    farm_location: updates.farmLocation || '',
+    farm_size: updates.farmSize || '',
+    farming_type: updates.farmingType || 'Conventional',
+    irrigation: updates.irrigation || 'Drip',
+    water_availability: updates.waterAvailability || 'Medium',
+    income: updates.income || '',
+    primary_crops: updates.primaryCrops
+      ? String(updates.primaryCrops).split(',').map((item) => item.trim()).filter(Boolean)
+      : [],
+    secondary_crops: updates.secondaryCrops
+      ? String(updates.secondaryCrops).split(',').map((item) => item.trim()).filter(Boolean)
+      : [],
+    receive_weather_alerts: updates.receiveWeatherAlerts ?? true,
+    preferred_language: updates.preferredLanguage || 'English',
+  };
+  const { data, error } = await supabase
+    .from('farmer_profiles')
+    .update(row)
+    .eq('user_id', userId)
+    .select('*')
+    .single();
+  if (error) throw error;
+  const { data: authData } = await supabase.auth.getUser();
+  return mapAuthUser(authData.user, data);
+}
+
+export async function signOut() {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
 }
