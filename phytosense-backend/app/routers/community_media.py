@@ -30,6 +30,15 @@ class DeleteRequest(BaseModel):
     resource_type: Literal["image", "video"]
 
 
+class ProfilePhotoRequest(BaseModel):
+    content_type: str = Field(min_length=3, max_length=100)
+    size_bytes: int = Field(gt=0, le=5 * 1024 * 1024)
+
+
+class ProfilePhotoDeleteRequest(BaseModel):
+    public_id: str = Field(min_length=1, max_length=240)
+
+
 async def _user_id(authorization: str | None) -> str:
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(status_code=401, detail="Sign in to upload community media")
@@ -119,5 +128,55 @@ async def delete_media(
         return {"deleted": True}
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=502, detail="Cloudinary media deletion failed") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Cloudinary is unavailable") from exc
+
+
+@router.post("/profile-photo/upload-signature")
+async def profile_photo_upload_signature(
+    payload: ProfilePhotoRequest,
+    authorization: str | None = Header(default=None),
+):
+    user_id = await _user_id(authorization)
+    _require_cloudinary()
+    if payload.content_type.lower() not in {"image/jpeg", "image/png"}:
+        raise HTTPException(status_code=415, detail="Profile photos must be JPG or PNG")
+    public_id = f"profiles/{user_id}/{uuid4().hex}"
+    timestamp = str(int(time.time()))
+    signed_params = {"public_id": public_id, "timestamp": timestamp}
+    return {
+        **signed_params,
+        "signature": _signature(signed_params),
+        "api_key": CLOUDINARY_API_KEY,
+        "cloud_name": CLOUDINARY_CLOUD_NAME,
+        "resource_type": "image",
+    }
+
+
+@router.post("/profile-photo/delete")
+async def delete_profile_photo(
+    payload: ProfilePhotoDeleteRequest,
+    authorization: str | None = Header(default=None),
+):
+    user_id = await _user_id(authorization)
+    _require_cloudinary()
+    if not payload.public_id.startswith(f"profiles/{user_id}/"):
+        raise HTTPException(status_code=403, detail="You can only delete your own profile photos")
+    timestamp = str(int(time.time()))
+    params = {"invalidate": "true", "public_id": payload.public_id, "timestamp": timestamp}
+    params["signature"] = _signature(params)
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            response = await client.post(
+                f"https://api.cloudinary.com/v1_1/{CLOUDINARY_CLOUD_NAME}/image/destroy",
+                data={**params, "api_key": CLOUDINARY_API_KEY},
+            )
+        response.raise_for_status()
+        result = response.json()
+        if result.get("result") not in {"ok", "not found"}:
+            raise HTTPException(status_code=502, detail="Cloudinary could not delete the old profile photo")
+        return {"deleted": True}
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(status_code=502, detail="Cloudinary profile photo deletion failed") from exc
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail="Cloudinary is unavailable") from exc

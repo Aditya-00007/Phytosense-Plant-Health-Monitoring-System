@@ -45,8 +45,8 @@ export function AuthProvider({ children }) {
 
   const signIn = useCallback((phone, password) => authService.login(phone, password), []);
 
-  const signUp = useCallback((name, phone, password, extra) =>
-    authService.register(name, phone, password, extra), []);
+  const signUp = useCallback((name, username, phone, password, extra) =>
+    authService.register(name, username, phone, password, extra), []);
 
   const verifyPhone = useCallback(async (phone, code, profile) => {
     const verifiedUser = await authService.verifyPhone(phone, code, profile);

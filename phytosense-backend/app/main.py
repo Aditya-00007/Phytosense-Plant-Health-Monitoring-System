@@ -12,7 +12,7 @@ from app.routers.plant import router as plant_router
 from app.routers.translate import router as translate_router
 from app.routers.weather import router as weather_router
 from app.services.model_registry import get_models_status, preload_all_models
-from app.services.weather_service import get_current_weather
+from app.services.weather_service import get_current_weather, get_forecast, get_weather_alerts
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,11 @@ logger = logging.getLogger(__name__)
 async def _warm_default_weather() -> None:
     try:
         await get_current_weather(location="Nashik", city_id=DEFAULT_CITY_ID)
-        logger.info("Default weather cache warmed for Nashik (city_id=%s)", DEFAULT_CITY_ID)
+        await asyncio.gather(
+            get_forecast(location="Nashik", city_id=DEFAULT_CITY_ID),
+            get_weather_alerts(location="Nashik", city_id=DEFAULT_CITY_ID),
+        )
+        logger.info("Weather, forecast, and alert caches warmed for Nashik (city_id=%s)", DEFAULT_CITY_ID)
     except Exception:
         logger.exception("Could not warm default weather cache; weather endpoints will fetch on demand")
 

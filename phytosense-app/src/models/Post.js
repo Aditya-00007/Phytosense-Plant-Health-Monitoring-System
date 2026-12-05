@@ -4,6 +4,8 @@ export const Post = {
       id: String(raw.id ?? raw._id),
       authorId: String(raw.author_id ?? raw.authorId ?? ''),
       author: raw.author ?? raw.user ?? 'Farmer',
+      authorUsername: raw.authorUsername ?? raw.author_username ?? '',
+      authorPhotoUrl: raw.authorPhotoUrl ?? raw.author_photo_url ?? '',
       crop: raw.crop ?? '',
       text: raw.text ?? raw.content ?? '',
       likes: raw.likes ?? 0,

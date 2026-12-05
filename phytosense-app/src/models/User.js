@@ -3,6 +3,9 @@ export const User = {
     return {
       id: String(raw.id ?? raw._id ?? ''),
       name: raw.name ?? raw.profile_name ?? raw.username ?? 'Farmer',
+      username: raw.username ?? '',
+      profilePhotoPath: raw.profilePhotoPath ?? raw.profile_photo_path ?? '',
+      profilePhotoUrl: raw.profilePhotoUrl ?? raw.profile_photo_url ?? '',
       email: raw.email ?? '',
       phone: raw.phone ?? '',
       farmLocation: raw.farmLocation ?? raw.farm_location ?? '',

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { getWeatherBundle } from '../services/alertService';
+import { getLatestWeatherCache, getWeatherBundle } from '../services/alertService';
 import { getTomatoMarketPrices } from '../services/marketService';
-import { getCoords } from '../utils/location';
 
 // Shared by Home (summary) and Alerts (full weather + forecast + market prices + alerts).
 export function useAlertsController() {
@@ -23,21 +22,15 @@ export function useAlertsController() {
         setError(null);
         const manualLoc = (overrideLocation ?? activeLocation).trim();
         const profileLoc = (user?.farmLocation || '').trim();
-        const location = manualLoc || profileLoc;
-        const coords = manualLoc ? null : await getCoords();
-        const [bundle, prices] = await Promise.all([
-          getWeatherBundle({
-            coords,
-            location: location || (coords ? '' : 'Pune, IN'),
-            forceRefresh,
-          }),
-          getTomatoMarketPrices(location || 'Pune'),
-        ]);
+        const location = manualLoc || profileLoc || 'Nashik, Maharashtra';
+        const coords = null;
+        const pricesPromise = getTomatoMarketPrices(location);
+        const bundle = await getWeatherBundle({ coords, location, forceRefresh });
         setWeather(bundle.weather);
         setForecast(bundle.forecast);
         setAlerts(bundle.alerts);
-        setMarketPrices(prices);
         setIsLive(bundle.isLive);
+        pricesPromise.then(setMarketPrices).catch(() => {});
       } catch (e) {
         setError(e.message);
       }
@@ -46,7 +39,11 @@ export function useAlertsController() {
   );
 
   useEffect(() => {
-    load();
+    let active = true;
+    getLatestWeatherCache().then((cached) => {
+      if (active && cached?.weather) setWeather(cached.weather);
+    }).finally(() => { if (active) load(); });
+    return () => { active = false; };
   }, [load]);
 
   const refresh = async () => {

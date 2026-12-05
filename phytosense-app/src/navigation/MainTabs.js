@@ -42,7 +42,7 @@ export default function MainTabs() {
           options={{
             title: t(tab.name === 'Home' ? 'PhytoSense' : tab.name),
             tabBarLabel: t(tab.name),
-            headerShown: !tab.hidden,
+            headerShown: !tab.hidden && tab.name !== 'Community',
             tabBarButton: tab.hidden ? () => null : undefined,
             tabBarIcon: ({ color, size }) => <Ionicons name={tab.icon} size={size} color={color} />,
           }}

@@ -4,9 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, layout, spacing } from '../theme';
 
 // Page wrapper: safe area, scrolling, pull-to-refresh and a centred max-width column.
-export default function ScreenContainer({ children, onRefresh, refreshing = false, style }) {
+export default function ScreenContainer({ children, onRefresh, refreshing = false, style, safeAreaEdges = ['bottom'] }) {
   return (
-    <SafeAreaView edges={['bottom']} style={s.root}>
+    <SafeAreaView edges={safeAreaEdges} style={s.root}>
       <ScrollView
         contentContainerStyle={s.scroll}
         keyboardShouldPersistTaps="handled"

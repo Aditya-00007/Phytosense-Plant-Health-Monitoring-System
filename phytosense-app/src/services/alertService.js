@@ -13,7 +13,7 @@ function locationKey({ coords, location } = {}) {
   if (coords?.lat != null && coords?.lon != null) {
     return `coords:${Number(coords.lat).toFixed(2)},${Number(coords.lon).toFixed(2)}`;
   }
-  return `location:${String(location || 'Pune, IN').trim().toLowerCase()}`;
+  return `location:${String(location || 'Nashik, Maharashtra').trim().toLowerCase()}`;
 }
 
 async function readFreshWeatherCache(expectedLocationKey) {
@@ -22,12 +22,12 @@ async function readFreshWeatherCache(expectedLocationKey) {
   try {
     const entry = JSON.parse(raw);
     const age = Date.now() - Number(entry?.savedAt);
-    if (!entry?.savedAt || age < 0 || age >= WEATHER_CACHE_TTL_MS || !entry?.bundle) {
+    if (!entry?.savedAt || age < 0 || age >= WEATHER_CACHE_TTL_MS || !entry?.weather) {
       await storage.remove(WEATHER_CACHE_KEY);
       return null;
     }
     if (expectedLocationKey && entry.locationKey !== expectedLocationKey) return null;
-    return entry.bundle;
+    return entry.weather ? { weather: Weather.fromApi(entry.weather), alerts: [], forecast: [], isLive: false } : null;
   } catch {
     await storage.remove(WEATHER_CACHE_KEY);
     return null;
@@ -38,7 +38,7 @@ async function saveWeatherBundle(bundle, key) {
   await storage.set(WEATHER_CACHE_KEY, JSON.stringify({
     savedAt: Date.now(),
     locationKey: key,
-    bundle,
+    weather: bundle.weather,
   }));
 }
 
@@ -47,8 +47,13 @@ export async function clearExpiredWeatherCache() {
 }
 
 export async function getCachedWeatherForScan(options = {}) {
-  const bundle = await readFreshWeatherCache(locationKey(options));
+  const bundle = await readFreshWeatherCache();
   return bundle?.weather || null;
+}
+
+export async function getLatestWeatherCache() {
+  const bundle = await readFreshWeatherCache();
+  return bundle?.weather ? { weather: bundle.weather, locationKey: null } : null;
 }
 
 function normalizeBundle(weather, alerts, forecast, isLive) {
@@ -101,7 +106,15 @@ async function fetchWeatherBundle({ coords, location } = {}) {
 export async function getWeatherBundle({ coords, location, forceRefresh = false } = {}) {
   const key = locationKey({ coords, location });
   const cached = await readFreshWeatherCache(key);
-  if (cached && !forceRefresh) return { ...cached, fromCache: true };
+  if (cached && !forceRefresh) {
+    const [alerts, forecast] = await Promise.all([
+      request(ENDPOINTS.alerts + (coords?.lat != null ? `?lat=${coords.lat}&lon=${coords.lon}` : location ? `?location=${encodeURIComponent(location)}` : ''))
+        .then((value) => Array.isArray(value) ? value : value?.alerts ?? []).catch(() => []),
+      request(ENDPOINTS.forecast + (coords?.lat != null ? `?lat=${coords.lat}&lon=${coords.lon}` : location ? `?location=${encodeURIComponent(location)}` : ''))
+        .then((value) => Array.isArray(value) ? value : value?.forecast ?? []).catch(() => []),
+    ]);
+    return { ...cached, alerts: alerts.map(Alert.fromApi), forecast: forecast.map(ForecastDay.fromApi), fromCache: true };
+  }
 
   try {
     const bundle = await fetchWeatherBundle({ coords, location });

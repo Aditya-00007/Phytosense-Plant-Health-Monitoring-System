@@ -8,7 +8,7 @@ import { timeAgo } from '../models/Post';
 import { useLanguage } from '../context/LanguageContext';
 import { colors, spacing } from '../theme';
 
-export default function PostCard({ post, currentUserId, onLike, onAddComment, onLoadComments, onDelete }) {
+export default function PostCard({ post, currentUserId, onLike, onAddComment, onLoadComments, onDelete, onAuthorPress }) {
   const { t } = useLanguage();
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [comments, setComments] = useState([]);
@@ -54,11 +54,13 @@ export default function PostCard({ post, currentUserId, onLike, onAddComment, on
   return (
     <Card style={{ marginBottom: spacing.sm }}>
       <View style={s.head}>
-        <Ionicons name="person-circle" size={32} color={colors.muted} />
-        <View style={{ marginLeft: spacing.sm, flex: 1 }}>
-          <Text style={s.author}>{post.author}</Text>
-          <Text style={s.time}>{timeAgo(post.createdAt)}{post.crop ? ` • ${post.crop}` : ''}</Text>
-        </View>
+        <Pressable style={s.authorButton} onPress={() => onAuthorPress?.(post.authorId)} accessibilityRole={onAuthorPress ? 'button' : undefined}>
+          {post.authorPhotoUrl ? <Image source={{ uri: post.authorPhotoUrl }} style={s.authorAvatar} /> : <Ionicons name="person-circle" size={34} color={colors.muted} />}
+          <View style={{ marginLeft: spacing.sm, flex: 1 }}>
+            <Text style={s.author}>{post.author}</Text>
+            <Text style={s.time}>{post.authorUsername ? `@${post.authorUsername} · ` : ''}{timeAgo(post.createdAt)}{post.crop ? ` • ${post.crop}` : ''}</Text>
+          </View>
+        </Pressable>
         {post.authorId === currentUserId ? (
           <Pressable accessibilityLabel={t('Delete post')} disabled={deleteBusy} onPress={() => Alert.alert(
             t('Delete post'),
@@ -112,6 +114,8 @@ export default function PostCard({ post, currentUserId, onLike, onAddComment, on
 
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
+  authorButton: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+  authorAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.surfaceTint },
   author: { fontWeight: '700', color: colors.text },
   time: { color: colors.muted, fontSize: 12 },
   text: { color: colors.text, lineHeight: 20 },

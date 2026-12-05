@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Switch, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import ScreenContainer from '../../components/ScreenContainer';
 import Card from '../../components/Card';
@@ -31,9 +31,12 @@ export default function ProfileView() {
   return (
     <ScreenContainer>
       <Card style={s.headerCard}>
-        <Ionicons name="person-circle" size={72} color={colors.primary} />
+        {user?.profilePhotoUrl ? <Image source={{ uri: user.profilePhotoUrl }} style={s.avatar} /> : <Ionicons name="person-circle" size={72} color={colors.primary} />}
         <Text style={s.name}>{user?.name}</Text>
+        {user?.username ? <Text style={s.username}>@{user.username}</Text> : null}
         <Text style={s.email}>{user?.phone}</Text>
+        <Button title={c.photoLoading ? t('Uploading photo...') : t('Change profile photo')} onPress={c.choosePhoto} loading={c.photoLoading} variant="outline" style={s.photoButton} />
+        <ErrorText message={t(c.photoError)} />
         <View style={s.badges}>
           {c.region ? <Badge label={c.region} color={colors.primary} /> : null}
           {c.sizeCategory !== 'Unknown' ? <Badge label={`${t(c.sizeCategory)} Farm`} color={colors.primaryMid} /> : null}
@@ -54,6 +57,7 @@ export default function ProfileView() {
           <Card style={s.section}>
             <Text style={s.sectionTitle}>{t('Personal Information')}</Text>
             <TextField label={t('Full Name')} value={form.name} onChangeText={(v) => c.setField('name', v)} />
+            <TextField label={t('Unique Username')} value={form.username} onChangeText={(v) => c.setField('username', v.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 24))} autoCapitalize="none" placeholder="e.g., aditya_farms" />
             <TextField label={t('Farm Location')} value={form.farmLocation} onChangeText={(v) => c.setField('farmLocation', v)} placeholder="e.g., Pune, Maharashtra" />
           </Card>
 
@@ -127,7 +131,10 @@ export default function ProfileView() {
 
 const s = StyleSheet.create({
   headerCard: { alignItems: 'center', marginBottom: spacing.md },
+  avatar: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.surfaceTint },
   name: { fontSize: 20, fontWeight: '700', color: colors.text, marginTop: spacing.xs },
+  username: { color: colors.primary, fontWeight: '600', marginTop: 2 },
+  photoButton: { marginTop: spacing.xs },
   email: { color: colors.muted, marginTop: 2 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.sm },
   successBox: {

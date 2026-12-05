@@ -7,6 +7,7 @@ import ScanCard from '../../components/ScanCard';
 import WeatherCard from '../../components/WeatherCard';
 import AlertItem from '../../components/AlertItem';
 import Card from '../../components/Card';
+import { ErrorText } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAlertsController } from '../../controllers/AlertsController';
@@ -16,7 +17,7 @@ import { colors, radius, spacing } from '../../theme';
 export default function HomeView({ navigation }) {
   const { user } = useAuth();
   const { t } = useLanguage();
-  const { weather, alerts, refreshing, refresh } = useAlertsController();
+  const { weather, alerts, refreshing, refresh, error } = useAlertsController();
   const season = getSeasonDetails(user?.farmLocation);
   const region = getRegionFromLocation(user?.farmLocation);
   const sizeCategory = getFarmSizeCategory(user?.farmSize);
@@ -24,6 +25,7 @@ export default function HomeView({ navigation }) {
 
   return (
     <ScreenContainer onRefresh={refresh} refreshing={refreshing}>
+      <ErrorText message={error ? t(error) : null} />
       <View style={s.banner}>
         <View style={{ flex: 1 }}>
           <Text style={s.hello}>{`${t('Hello')}, ${user?.name}`}</Text>

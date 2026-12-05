@@ -5,6 +5,9 @@ const normalizePhone = (phone) => phone.replace(/[\s()-]/g, '');
 
 function presentAuthError(error) {
   const message = error?.message || 'Authentication failed. Please try again.';
+  if (/farmer_profiles_username_lower_uidx|username.*already exists|duplicate key.*username/i.test(message)) {
+    return new Error('That username is already taken. Choose another one.');
+  }
   if (/phone provider.*(not enabled|disabled)|phone.*provider.*disabled/i.test(message)) {
     return new Error('Phone sign-in is disabled in Supabase. Enable Authentication > Providers > Phone, then configure its SMS provider.');
   }
@@ -20,6 +23,9 @@ function mapAuthUser(authUser, profile = {}) {
     id: authUser?.id,
     phone: authUser?.phone || '',
     profile_name: profile.profile_name || metadata.profile_name || 'Farmer',
+    username: profile.username || metadata.username || '',
+    profile_photo_path: profile.profile_photo_path || '',
+    profile_photo_url: profile.profile_photo_url || '',
     farm_location: profile.farm_location || metadata.farm_location || '',
     farm_size: profile.farm_size || metadata.farm_size || '',
     farming_type: profile.farming_type || metadata.farming_type || 'Conventional',
@@ -67,7 +73,7 @@ export async function login(phone, password) {
   return userFromSession(data.user);
 }
 
-export async function register(name, phone, password, extra = {}) {
+export async function register(name, username, phone, password, extra = {}) {
   requireSupabaseConfig();
   const { data, error } = await supabase.auth.signUp({
     phone: normalizePhone(phone),
@@ -75,6 +81,7 @@ export async function register(name, phone, password, extra = {}) {
     options: {
       data: {
         profile_name: name,
+        username: username.toLowerCase(),
         farm_location: extra.farmLocation || '',
         farm_size: extra.farmSize || '',
         farming_type: extra.farmingType || 'Conventional',
@@ -88,7 +95,7 @@ export async function register(name, phone, password, extra = {}) {
   });
   if (error) throw presentAuthError(error);
   if (data.session) {
-    const user = await updateProfile(data.user.id, { name, ...extra });
+    const user = await updateProfile(data.user.id, { name, username, ...extra });
     return { user, needsPhoneVerification: false };
   }
   return { user: null, needsPhoneVerification: true, phone: normalizePhone(phone) };
@@ -115,6 +122,7 @@ export async function updateProfile(userId, updates) {
   requireSupabaseConfig();
   const row = {
     profile_name: updates.name?.trim() || 'Farmer',
+    ...(updates.username !== undefined ? { username: updates.username.trim().toLowerCase() } : {}),
     farm_location: updates.farmLocation || '',
     farm_size: updates.farmSize || '',
     farming_type: updates.farmingType || 'Conventional',
@@ -130,12 +138,15 @@ export async function updateProfile(userId, updates) {
     receive_weather_alerts: updates.receiveWeatherAlerts ?? true,
     preferred_language: updates.preferredLanguage || 'English',
   };
+  if (updates.profilePhotoPath !== undefined) row.profile_photo_path = updates.profilePhotoPath;
+  if (updates.profilePhotoUrl !== undefined) row.profile_photo_url = updates.profilePhotoUrl;
   const { data, error } = await supabase
     .from('farmer_profiles')
     .update(row)
     .eq('user_id', userId)
     .select('*')
     .single();
+  if (error?.code === '23505') throw new Error('That username is already taken. Choose another one.');
   if (error) throw error;
   const { data: authData } = await supabase.auth.getUser();
   return mapAuthUser(authData.user, data);
