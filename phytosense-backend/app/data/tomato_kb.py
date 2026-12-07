@@ -1,8 +1,15 @@
-"""Compact Tomato Plant Knowledge Base (Disease, Pest, Nutrient) derived from Phytosense v2.0."""
+"""Compact Tomato Plant Knowledge Base (Disease, Pest, Nutrient), updated for the current model labels."""
 
+# Crop guidance cross-checked with ICAR tomato advisories and TNAU nutrient references.
+
+# Output-column order must match CLASS_NAMES passed to image_dataset_from_directory
+# during training. These lists are intentionally independent; each model head has
+# its own trained class order.
 DISEASE_CLASSES = [
+    "Antracnose",
     "Bacterial Spot",
     "Blossom End Rot",
+    "Bushy Stunt Leaf",
     "Early Blight",
     "Fusarium Disease (Unspecified)",
     "Gray Mold",
@@ -12,11 +19,23 @@ DISEASE_CLASSES = [
     "Leaf Curl (Symptom)",
     "Powdery Mildew",
     "Septoria Leaf Spot",
-    "Sunscald (Sunburn)",
+    "Target Spot",
     "Tomato Mosaic Virus",
     "Tomato Spotted Wilt Virus",
     "Tomato Yellow Leaf Virus",
+    "Tomato___Leaf_Mold",
     "Verticillium Wilt",
+]
+
+# The remaining classes belong to the nutrient head; keep its own explicit order.
+NUTRIENT_CLASSES = [
+    "Catfaced Tomato Disorder",
+    "Fruit Cracking",
+    "Healthy",
+    "Magnesium Deficiency",
+    "Nitrogen Deficiency",
+    "Nitrogen Toxicity",
+    "Potassium Deficiency",
 ]
 
 PEST_CLASSES = [
@@ -33,15 +52,73 @@ PEST_CLASSES = [
     "Two-Spotted Spider Mite",
 ]
 
-NUTRIENT_CLASSES = [
-    "Healthy",
-    "Magnesium Deficiency",
-    "Nitrogen Deficiency",
-    "Nitrogen Toxicity",
-    "Potassium Deficiency",
-]
-
 DISEASE_KB: dict[str, dict] = {
+    "Antracnose": {
+        "display_name": "Anthracnose (suspected)",
+        "type": "fungal",
+        "urgency": "medium",
+        "cause": "Colletotrichum spp.; confirm because several tomato fruit rots look similar",
+        "symptoms": ["Small sunken circular dark lesions on ripe fruit", "Lesions may develop salmon-pink spore masses in humid weather", "Leaf symptoms are less specific than fruit lesions"],
+        "treatment": ["Remove affected fruit and crop debris; avoid overhead irrigation", "Use only a fungicide currently registered for tomato and the diagnosed target, following its label"],
+        "prevention": ["Use clean seed/transplants and rotate away from solanaceous crops", "Harvest promptly and avoid fruit injury"],
+        "irrigation": ["Use drip irrigation and keep fruit and foliage dry"],
+        "fertilizers": ["Well-decomposed FYM", "NPK 19:19:19", "Arka Vegetable Special"],
+    },
+    "Catfaced Tomato Disorder": {
+        "display_name": "Catfacing (fruit deformity)",
+        "type": "physiological",
+        "urgency": "low",
+        "cause": "Abnormal flower development, often associated with cool conditions during flowering or flower injury",
+        "symptoms": ["Malformed fruit with deep scars, folds, or cavities at the blossom end", "Leaves usually do not show infectious lesions"],
+        "treatment": ["No pesticide treatment; remove severely malformed fruit if needed", "Avoid excess nitrogen and avoid injuring flowers"],
+        "prevention": ["Maintain even irrigation and balanced soil-test-based nutrition", "Choose locally adapted varieties and avoid stress during flowering"],
+        "irrigation": ["Maintain steady root-zone moisture"],
+        "fertilizers": ["Well-decomposed FYM", "NPK 19:19:19"],
+    },
+    "Fruit Cracking": {
+        "display_name": "Tomato fruit cracking",
+        "type": "physiological",
+        "urgency": "medium",
+        "cause": "Rapid water uptake after dry conditions, uneven irrigation, or susceptible varieties; confirm fruit disorder visually",
+        "symptoms": ["Radial or concentric splits around the stem end", "Cracks are more common after rain or heavy watering following a dry spell"],
+        "treatment": ["Harvest cracked fruit promptly and remove rotting fruit", "Keep soil moisture even; do not try to repair existing cracks"],
+        "prevention": ["Use mulch and regular light irrigation", "Avoid excessive nitrogen and choose crack-tolerant varieties"],
+        "irrigation": ["Prevent dry-wet swings, especially during fruit enlargement"],
+        "fertilizers": ["Well-decomposed FYM", "Arka Vegetable Special"],
+    },
+    "Bushy Stunt Leaf": {
+        "display_name": "Bushy stunting / leaf curl symptoms",
+        "type": "symptom_complex",
+        "urgency": "high",
+        "cause": "Could be a virus carried by whiteflies, herbicide injury, or root/nutrient stress; image class does not identify a pathogen",
+        "symptoms": ["Short internodes and crowded small leaves near growing tips", "Stunting, leaf curling, and reduced flowering"],
+        "treatment": ["Inspect leaf undersides and nearby plants for whiteflies; confirm with a local plant clinic", "Remove severely virus-suspect plants and manage vectors with traps and sanitation"],
+        "prevention": ["Use healthy transplants, remove weed hosts, and avoid moving from affected to healthy rows without cleaning tools"],
+        "irrigation": ["Maintain even moisture and avoid waterlogging"],
+        "fertilizers": ["NPK 19:19:19", "Arka Vegetable Special"],
+    },
+    "Tomato___Leaf_Mold": {
+        "display_name": "Tomato leaf mould",
+        "type": "fungal",
+        "urgency": "medium",
+        "cause": "Passalora fulva (syn. Cladosporium fulvum), favoured by humid dense canopy",
+        "symptoms": ["Pale yellow patches on upper leaf surface", "Olive-green to brown velvety growth on the corresponding lower surface"],
+        "treatment": ["Remove badly affected leaves when plants are dry and improve ventilation", "If disease is confirmed, use only a tomato-registered fungicide at its label rate"],
+        "prevention": ["Provide spacing and airflow; disinfect tools and remove crop residue"],
+        "irrigation": ["Prefer drip irrigation and avoid prolonged leaf wetness"],
+        "fertilizers": ["NPK 19:19:19", "Arka Vegetable Special"],
+    },
+    "Target Spot": {
+        "display_name": "Target spot",
+        "type": "fungal",
+        "urgency": "medium",
+        "cause": "Corynespora cassiicola (suspected); confirm against other leaf spot diseases",
+        "symptoms": ["Brown circular leaf spots that may show concentric rings", "Spots can enlarge, merge, and cause leaf drop; fruit may develop dark lesions"],
+        "treatment": ["Remove badly affected lower leaves and improve airflow", "Use only a fungicide registered for tomato and the target disease, following the label"],
+        "prevention": ["Rotate crops, remove infected residue, and avoid overhead irrigation"],
+        "irrigation": ["Water at the base in the morning"],
+        "fertilizers": ["NPK 19:19:19", "Sulphate of potash (0:0:50)", "Arka Vegetable Special"],
+    },
     "Bacterial Spot": {
         "display_name": "Bacterial leaf spot",
         "type": "bacterial",
@@ -366,6 +443,26 @@ PEST_KB: dict[str, dict] = {
 }
 
 NUTRIENT_KB: dict[str, dict] = {
+    "Catfaced Tomato Disorder": {
+        "display_name": "Catfacing (fruit deformity)",
+        "urgency": "low",
+        "cause": "Flower development disorder associated with cool conditions or flower injury; it is not a nutrient deficiency",
+        "symptoms": ["Malformed fruit with deep scars, folds, or cavities at the blossom end", "Leaves usually remain normal"],
+        "treatment": ["No fertilizer or pesticide cures existing catfacing", "Avoid excess nitrogen and maintain stable growing conditions during flowering"],
+        "prevention": ["Use locally adapted varieties and soil-test-based balanced nutrition"],
+        "irrigation": ["Maintain steady root-zone moisture"],
+        "fertilizers": ["Well-decomposed FYM", "NPK 19:19:19"],
+    },
+    "Fruit Cracking": {
+        "display_name": "Tomato fruit cracking",
+        "urgency": "medium",
+        "cause": "Uneven water supply or rapid uptake after dry conditions, not a specific nutrient deficiency",
+        "symptoms": ["Radial or concentric splits around the stem end of fruit", "Often follows heavy rain or watering after a dry spell"],
+        "treatment": ["Harvest cracked fruit promptly; maintain even soil moisture", "Do not apply extra fertilizer as a crack remedy"],
+        "prevention": ["Use mulch and regular irrigation; avoid excessive nitrogen"],
+        "irrigation": ["Prevent dry-wet swings during fruit growth"],
+        "fertilizers": ["Well-decomposed FYM", "Arka Vegetable Special"],
+    },
     "Healthy": {
         "display_name": "Adequate nutrition",
         "urgency": "none",

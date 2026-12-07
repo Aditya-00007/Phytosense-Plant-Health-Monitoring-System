@@ -245,7 +245,7 @@ def predict_disease(rgb_array: np.ndarray) -> tuple[str, float, bool]:
     if res is not None:
         return res
     logger.warning("disease model unavailable; using RGB heuristic fallback")
-    return _fallback_disease(rgb_array)
+    return _fallback_disease(rgb_array / 255.0)
 
 
 def predict_pest(rgb_array: np.ndarray) -> tuple[str, float, bool]:
@@ -253,7 +253,7 @@ def predict_pest(rgb_array: np.ndarray) -> tuple[str, float, bool]:
     if res is not None:
         return res
     logger.warning("pest model unavailable; using RGB heuristic fallback")
-    return _fallback_pest(rgb_array)
+    return _fallback_pest(rgb_array / 255.0)
 
 
 def predict_nutrient(rgb_array: np.ndarray) -> tuple[str, float, bool]:
@@ -261,7 +261,7 @@ def predict_nutrient(rgb_array: np.ndarray) -> tuple[str, float, bool]:
     if res is not None:
         return res
     logger.warning("nutrient model unavailable; using RGB heuristic fallback")
-    return _fallback_nutrient(rgb_array)
+    return _fallback_nutrient(rgb_array / 255.0)
 
 
 def predict_all_heads(rgb_array: np.ndarray) -> tuple[tuple[str, float, bool], tuple[str, float, bool], tuple[str, float, bool]]:

@@ -23,7 +23,7 @@ VISION_THUMB_MAX_DIM = 384
 
 @dataclass
 class ValidatedImage:
-    rgb_array: np.ndarray  # (224, 224, 3) float32 in [0, 1]
+    rgb_array: np.ndarray  # (224, 224, 3) float32 in [0, 255], as EfficientNetV2 preprocessing expects
     thumb_bytes: bytes     # <= 384px JPEG for fast Vision check
     blur_score: float
     brightness: float
@@ -74,13 +74,16 @@ def validate_and_preprocess(image_bytes: bytes) -> ValidatedImage:
             rgb_source = img.convert("RGB")
             thumb_bytes = _encode_vision_thumbnail(rgb_source)
             rgb = rgb_source.resize((224, 224), Image.Resampling.BILINEAR)
-            arr = np.asarray(rgb, dtype=np.float32) / 255.0
+            arr = np.asarray(rgb, dtype=np.float32)
     except HTTPException:
         raise
     except (UnidentifiedImageError, OSError):
         _reject("INVALID_IMAGE", "Could not decode image. Please upload a valid plant photo.", status_code=400)
 
-    gray = (0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]) * 255.0
+    # The trained EfficientNetV2B0 includes preprocessing and was fed image_dataset
+    # tensors in the 0..255 range. Use a normalized view only for quality heuristics.
+    normalized = arr / 255.0
+    gray = (0.299 * normalized[:, :, 0] + 0.587 * normalized[:, :, 1] + 0.114 * normalized[:, :, 2]) * 255.0
     brightness = float(np.mean(gray))
     if brightness < MIN_BRIGHTNESS:
         _reject("POOR_LIGHTING", "Image is too dark. Retake the photo in bright, natural light.")
@@ -91,7 +94,7 @@ def validate_and_preprocess(image_bytes: bytes) -> ValidatedImage:
     if blur_score < BLUR_VARIANCE_THRESHOLD:
         _reject("BLURRY_IMAGE", "Image appears blurry. Hold the camera steady and focus on the leaf.")
 
-    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    r, g, b = normalized[:, :, 0], normalized[:, :, 1], normalized[:, :, 2]
     green_leaf = (g > r * 1.03) & (g > b * 1.05) & (g > 0.16)
     yellow_chlorosis = (r > 0.35) & (g > 0.32) & (b < 0.35) & (np.abs(r - g) < 0.22)
     brown_lesion = (r > g * 1.04) & (r > b * 1.15) & (r < 0.65) & (g < 0.52)
