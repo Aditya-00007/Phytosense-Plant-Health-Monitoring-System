@@ -59,6 +59,9 @@ export const mock = {
     return {
       disease: 'Early blight',
       crop,
+      image_type: 'leaf',
+      major_part: 'Tomato leaf',
+      primary_head: 'disease',
       confidence: 0.92,
       overall_status: 'Attention Required',
       advisor_summary: summary,

@@ -92,18 +92,20 @@ def validate_and_preprocess(image_bytes: bytes) -> ValidatedImage:
 
     blur_score = _laplacian_variance(gray)
     if blur_score < BLUR_VARIANCE_THRESHOLD:
-        _reject("BLURRY_IMAGE", "Image appears blurry. Hold the camera steady and focus on the leaf.")
+        _reject("BLURRY_IMAGE", "Image appears blurry. Hold the camera steady and focus on the affected plant part.")
 
     r, g, b = normalized[:, :, 0], normalized[:, :, 1], normalized[:, :, 2]
     green_leaf = (g > r * 1.03) & (g > b * 1.05) & (g > 0.16)
     yellow_chlorosis = (r > 0.35) & (g > 0.32) & (b < 0.35) & (np.abs(r - g) < 0.22)
     brown_lesion = (r > g * 1.04) & (r > b * 1.15) & (r < 0.65) & (g < 0.52)
     foliage_ratio = float(np.mean(green_leaf | yellow_chlorosis | brown_lesion))
+    red_tomato = (r > 0.30) & (r > g * 1.12) & (r > b * 1.12) & (g > 0.08)
+    tomato_subject_ratio = max(foliage_ratio, float(np.mean(red_tomato)))
 
-    if foliage_ratio < 0.08:
+    if tomato_subject_ratio < 0.08:
         _reject(
             "NOT_A_PLANT",
-            "No plant leaf detected in the image. Please upload a clear close-up photo of a Tomato leaf.",
+            "No clear plant or tomato fruit was detected. Please upload a clear Tomato plant photo.",
         )
 
     return ValidatedImage(
@@ -111,7 +113,7 @@ def validate_and_preprocess(image_bytes: bytes) -> ValidatedImage:
         thumb_bytes=thumb_bytes,
         blur_score=round(blur_score, 1),
         brightness=round(brightness, 1),
-        foliage_ratio=round(foliage_ratio, 3),
+        foliage_ratio=round(tomato_subject_ratio, 3),
     )
 
 
@@ -153,9 +155,16 @@ async def verify_tomato_subject(image_bytes: bytes) -> Optional[dict]:
                             {
                                 "type": "text",
                                 "text": (
-                                    "Inspect this image. Return strict JSON with keys: "
+                                    "Inspect the main subject in this image. Return strict JSON with keys: "
                                     "is_plant (bool), is_tomato_plant_or_fruit (bool), "
-                                    "subject (short 1-3 word label like 'tomato leaf', 'onion', 'dog', 'indoor object')."
+                                    "image_type (one of: leaf, fruit, whole_plant, mixed, other, non_tomato, unclear), "
+                                    "major_part (short plain label such as Tomato leaf, Tomato fruit, whole Tomato plant, "
+                                    "Tomato flower/stem, other plant, animal, or object), "
+                                    "subject (short label). A close-up of a Tomato leaf is leaf; a Tomato fruit is fruit; "
+                                    "most of an entire Tomato plant is whole_plant; multiple plant parts together are mixed. "
+                                    "Set is_tomato_plant_or_fruit true for any Tomato leaf, fruit, or Tomato plant part, even when no fruit is visible. "
+                                    "Set it false for other crops, even if they are plants. "
+                                    "If the subject or part is unclear, use unclear and do not guess."
                                 ),
                             },
                             {"type": "image_url", "image_url": {"url": f"data:{image_mime};base64,{b64}"}},
@@ -177,7 +186,7 @@ async def verify_tomato_subject(image_bytes: bytes) -> Optional[dict]:
             return None
         subject = str(parsed.get("subject", "unknown object"))
         if parsed.get("is_plant") is False:
-            _reject("NOT_A_PLANT", f"Detected '{subject}', not a plant. Please upload a clear Tomato leaf photo.")
+            _reject("NOT_A_PLANT", f"Detected '{subject}', not a plant. Please upload a clear Tomato plant or fruit photo.")
         if parsed.get("is_tomato_plant_or_fruit") is False:
             _reject(
                 "UNSUPPORTED_PLANT",
@@ -185,6 +194,10 @@ async def verify_tomato_subject(image_bytes: bytes) -> Optional[dict]:
             )
         if parsed.get("is_plant") is not True or parsed.get("is_tomato_plant_or_fruit") is not True:
             return None
+        allowed_image_types = {"leaf", "fruit", "whole_plant", "mixed", "other", "unclear"}
+        image_type = str(parsed.get("image_type", "unclear")).strip().lower()
+        parsed["image_type"] = image_type if image_type in allowed_image_types else "unclear"
+        parsed["major_part"] = str(parsed.get("major_part") or subject or "Photo focus unclear")[:80]
         return parsed
     except HTTPException:
         raise

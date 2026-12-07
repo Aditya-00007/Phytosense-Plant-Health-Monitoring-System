@@ -48,7 +48,6 @@ export async function diagnose({
   crop,
   coords,
   location,
-  plantAge,
   soilPayload,
   weather,
   language = 'en',
@@ -69,7 +68,6 @@ export async function diagnose({
     form.append('lon', String(coords.lon));
   }
   if (location) form.append('location', location);
-  if (plantAge) form.append('plant_age', plantAge);
   if (soilPayload) form.append('soil_json', JSON.stringify(soilPayload));
   if (weather) {
     form.append('weather_json', JSON.stringify({

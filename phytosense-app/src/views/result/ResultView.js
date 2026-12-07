@@ -15,22 +15,23 @@ const HEADS = [
   { key: 'nutrient', title: 'Nutrient Analysis', result: 'nutrientResult' },
 ];
 
-function ResultSection({ diagnosis, section, anyIssueFound }) {
+function ResultSection({ diagnosis, section, anyIssueFound, primary = false }) {
   const { t } = useLanguage();
   const result = diagnosis[section.result];
   if (!result) return null;
   const detail = diagnosis.explanations?.[section.key] || {};
   const confidence = Math.round((result.confidence || 0) * 100);
   const isHealthy = result.label === 'Healthy';
-  const defaultOpen = !isHealthy || (!anyIssueFound && section.key === 'disease');
+  const defaultOpen = primary && (!isHealthy || (!anyIssueFound && section.key === 'disease'));
 
   return (
     <CollapsibleSection
       title={t(section.title)}
-      subtitle={`${t(result.display_name || result.label)} · ${confidence}% ${t('confidence')}${result.is_ood ? ` · ${t('Low certainty')}` : ''}`}
+      subtitle={`${t(result.display_name || result.label)} · ${confidence}% ${t('model score')}${result.is_ood ? ` · ${t('Low certainty')}` : ''}${result.requires_confirmation ? ` · ${t('Confirm signs before acting')}` : ''}`}
       defaultOpen={defaultOpen}
     >
       {detail.text ? <Text style={s.explanation}>{detail.text}</Text> : null}
+      {result.requires_confirmation ? <Text style={s.confirmation}>{t('This class had lower precision or limited validation examples. Check the listed signs before taking action.')}</Text> : null}
       {!!detail.symptoms?.length && <InfoList title="Signs to check" icon="eye" items={detail.symptoms} />}
       {!!detail.causes?.length && <InfoList title="Possible Causes" icon="help-circle" items={detail.causes} />}
       {!!detail.actions?.length && <InfoList title="Recommended Actions" icon="medkit" items={detail.actions} />}
@@ -45,6 +46,26 @@ export default function ResultView({ route, navigation }) {
   const anyIssueFound = [diagnosis.diseaseResult, diagnosis.pestResult, diagnosis.nutrientResult].some(
     (h) => h && h.label !== 'Healthy',
   );
+  const primaryKey = ['disease', 'pest', 'nutrient'].includes(diagnosis.primaryHead) ? diagnosis.primaryHead : 'disease';
+  const primarySection = HEADS.find((section) => section.key === primaryKey) || HEADS[0];
+  const additionalSections = HEADS.filter((section) => section.key !== primarySection.key);
+  const weather = diagnosis.weatherContext || {};
+  const weatherItems = [
+    weather.location_name,
+    weather.condition,
+    weather.temp != null ? `${weather.temp}°C` : null,
+    weather.humidity != null ? `${t('Humidity')} ${weather.humidity}%` : null,
+    weather.rain_1h != null && weather.rain_1h > 0 ? `${t('Rain last hour')} ${weather.rain_1h} mm` : null,
+    weather.wind_speed != null ? `${t('Wind')} ${weather.wind_speed} m/s` : null,
+  ].filter(Boolean);
+  const soil = diagnosis.soilContext || {};
+  const soilItems = [
+    soil.soil_type ? `${t('Soil type')}: ${t(soil.soil_type)}` : null,
+    soil.ph != null ? `pH ${soil.ph}` : null,
+    soil.moisture != null ? `${t('Soil moisture')}: ${soil.moisture}%` : null,
+    soil.sand_percent != null ? `${t('Sand')}: ${soil.sand_percent}%` : null,
+    soil.source === 'regional estimate' ? t('Regional estimate based on location, not a field measurement') : soil.source ? t('Based on farmer-provided field details') : null,
+  ].filter(Boolean);
 
   return (
     <ScreenContainer>
@@ -57,16 +78,27 @@ export default function ResultView({ route, navigation }) {
         </View>
       ) : null}
 
-      {HEADS.map((section) => (
-        <ResultSection key={section.key} diagnosis={diagnosis} section={section} anyIssueFound={anyIssueFound} />
-      ))}
+      <ResultSection diagnosis={diagnosis} section={primarySection} anyIssueFound={anyIssueFound} primary />
+      {additionalSections.some((section) => diagnosis[section.result]) ? (
+        <CollapsibleSection
+          title="Additional model checks"
+          subtitle="These are separate predictions. Check the photo signs before acting."
+          defaultOpen={false}
+        >
+          {additionalSections.map((section) => (
+            <ResultSection key={section.key} diagnosis={diagnosis} section={section} anyIssueFound={anyIssueFound} />
+          ))}
+        </CollapsibleSection>
+      ) : null}
 
       <ResponsiveGrid>
         <InfoList title="Treatment" icon="medkit" items={diagnosis.treatment} />
         <InfoList title="Prevention" icon="shield-checkmark" items={diagnosis.prevention} />
         <InfoList title="Suggested Fertilizers" icon="leaf" items={diagnosis.fertilizers} />
         <InfoList title="Irrigation Guidance" icon="water" items={diagnosis.irrigation} />
-        <InfoList title="Weather & Soil Context" icon="analytics" items={diagnosis.riskNotes} />
+        <InfoList title="Weather used in diagnosis" icon="partly-sunny" items={weatherItems.length ? weatherItems : [t('Weather data was unavailable for this scan.')]} />
+        <InfoList title="Soil used in diagnosis" icon="analytics" items={soilItems.length ? soilItems : [t('Soil data was unavailable for this scan.')]} />
+        {diagnosis.riskNotes?.length ? <InfoList title="Weather and soil effects" icon="information-circle" items={diagnosis.riskNotes} /> : null}
       </ResponsiveGrid>
       <Button title={t('Scan another plant')} onPress={() => navigation.replace('Scan')} style={{ marginTop: spacing.md }} />
     </ScreenContainer>
@@ -75,6 +107,7 @@ export default function ResultView({ route, navigation }) {
 
 const s = StyleSheet.create({
   explanation: { color: colors.text, lineHeight: 21, marginBottom: spacing.sm },
+  confirmation: { color: colors.warn, lineHeight: 19, marginBottom: spacing.sm, fontWeight: '600' },
   reviewBox: { backgroundColor: colors.infoBg, borderColor: colors.infoBorder, borderWidth: 1, borderRadius: 12, padding: spacing.md, marginBottom: spacing.md },
   reviewTitle: { color: colors.text, fontWeight: '700', fontSize: 16, marginBottom: spacing.xs },
   reviewText: { color: colors.text, lineHeight: 20 },

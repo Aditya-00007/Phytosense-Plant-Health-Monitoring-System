@@ -2,12 +2,11 @@ import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import ScreenContainer from '../../components/ScreenContainer';
-import CropChips from '../../components/CropChips';
 import SoilContextPicker from '../../components/SoilContextPicker';
 import Button from '../../components/Button';
 import { ErrorText } from '../../components/StateViews';
 import { useLanguage } from '../../context/LanguageContext';
-import { PLANT_AGES, useScanController } from '../../controllers/ScanController';
+import { useScanController } from '../../controllers/ScanController';
 import { colors, radius, spacing } from '../../theme';
 
 export default function ScanView({ navigation }) {
@@ -21,7 +20,7 @@ export default function ScanView({ navigation }) {
         ) : (
           <>
             <Ionicons name="camera" size={48} color={colors.muted} />
-            <Text style={s.hint}>{t('Capture or upload a clear photo of the leaf')}</Text>
+            <Text style={s.hint}>{t('Capture or upload a clear close-up of the affected plant part')}</Text>
           </>
         )}
       </View>
@@ -29,9 +28,6 @@ export default function ScanView({ navigation }) {
         <Button title={t('Camera')} variant="outline" onPress={() => c.pickImage(true)} style={s.half} />
         <Button title={t('Gallery')} variant="outline" onPress={() => c.pickImage(false)} style={s.half} />
       </View>
-
-      <Text style={s.label}>{t('Plant Age / Stage (Optional)')}</Text>
-      <CropChips options={PLANT_AGES} value={c.plantAge} onChange={c.setPlantAge} />
 
       <SoilContextPicker
         enabled={c.soilEnabled}

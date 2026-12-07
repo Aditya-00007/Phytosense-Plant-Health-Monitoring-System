@@ -10,18 +10,19 @@ function HeadSummaryPill({ title, head, t }) {
   if (!head) return null;
   const healthy = head.label === 'Healthy';
   const pct = Math.round((head.confidence || 0) * 100);
-  const badgeColor = healthy ? colors.ok : head.is_ood ? colors.warn : colors.danger;
+  const badgeColor = healthy ? colors.ok : (head.is_ood || head.requires_confirmation) ? colors.warn : colors.danger;
   return (
     <View style={s.headRow}>
-      <Text style={s.headLabel}>{t(title)}</Text>
-      <Badge label={`${t(head.display_name || head.label)} (${pct}%)`} color={badgeColor} />
+      <Text style={s.headLabel}>{t(title)} · {t(head.display_name || head.label)}</Text>
+      <Badge label={`${pct}% ${t('model score')}`} color={badgeColor} />
     </View>
   );
 }
 
 export default function DiagnosisHeader({ diagnosis }) {
-  const { t } = useLanguage();
-  const low = diagnosis.reviewRequired || Diagnosis.isLowConfidence(diagnosis);
+  const { t, lang } = useLanguage();
+  const primaryResult = diagnosis[`${diagnosis.primaryHead}Result`];
+  const low = diagnosis.reviewRequired || Diagnosis.isLowConfidence(diagnosis) || primaryResult?.requires_confirmation;
   const statusColor =
     diagnosis.overallStatus === 'Healthy'
       ? colors.ok
@@ -34,24 +35,31 @@ export default function DiagnosisHeader({ diagnosis }) {
       {diagnosis.imageUri ? <Image source={{ uri: diagnosis.imageUri }} style={s.image} /> : null}
       <View style={s.body}>
         <View style={s.badgeRow}>
-          <Badge label={`${Diagnosis.percent(diagnosis)} ${t('confidence')}`} color={low ? colors.warn : colors.ok} />
+          <Badge label={`${Diagnosis.percent(diagnosis)} ${t('model score')}`} color={low ? colors.warn : colors.ok} />
           {diagnosis.overallStatus ? <Badge label={t(diagnosis.overallStatus)} color={statusColor} /> : null}
         </View>
         <Text style={s.disease}>{t(diagnosis.disease)}</Text>
         <Text style={s.crop}>({t(diagnosis.crop)})</Text>
 
-        {diagnosis.diseaseResult || diagnosis.pestResult || diagnosis.nutrientResult ? (
+        {diagnosis.primaryHead && (diagnosis.diseaseResult || diagnosis.pestResult || diagnosis.nutrientResult) ? (
           <View style={s.modelsBox}>
-            <HeadSummaryPill title="Disease" head={diagnosis.diseaseResult} t={t} />
-            <HeadSummaryPill title="Pest" head={diagnosis.pestResult} t={t} />
-            <HeadSummaryPill title="Nutrient" head={diagnosis.nutrientResult} t={t} />
+            <HeadSummaryPill
+              title="Primary finding"
+              head={diagnosis[`${diagnosis.primaryHead}Result`]}
+              t={t}
+            />
+            {primaryResult?.requires_confirmation ? <Text style={s.scoreNote}>{t('Check the listed signs before acting on this class.')}</Text> : null}
           </View>
+        ) : null}
+
+        {diagnosis.imageType ? (
+          <Text style={s.photoType}>{t('Photo identified as')}: {t(diagnosis.majorPart || diagnosis.imageType)}</Text>
         ) : null}
 
         {diagnosis.advisorSummary ? (
           <View style={s.advisoryBox}>
             <Text style={s.advisoryTitle}>{t('Explainable Advisory')}</Text>
-            <Text style={s.text}>{diagnosis.advisorSummary}</Text>
+            <Text style={s.text}>{diagnosis.summaryNative || lang === 'en' ? diagnosis.advisorSummary : t(diagnosis.advisorSummary)}</Text>
           </View>
         ) : null}
 
@@ -81,6 +89,8 @@ const s = StyleSheet.create({
   },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.xs },
   headLabel: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  scoreNote: { color: colors.muted, fontSize: 12, lineHeight: 17 },
+  photoType: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm },
   advisoryBox: {
     backgroundColor: colors.infoBg,
     borderLeftWidth: 4,

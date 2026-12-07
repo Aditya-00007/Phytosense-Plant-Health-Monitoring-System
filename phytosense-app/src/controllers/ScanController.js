@@ -9,7 +9,6 @@ import { getImplicitSoilDefaults, getSoilProfiles, saveSoilProfile } from '../se
 import { getCoords } from '../utils/location';
 import { useAction } from '../utils/useAction';
 
-export const PLANT_AGES = ['Seedling', 'Vegetative', 'Flowering', 'Fruiting', 'Mature'];
 const CROP = 'Tomato';
 
 export function useScanController(navigation) {
@@ -17,7 +16,6 @@ export function useScanController(navigation) {
   const { lang } = useLanguage();
 
   const [imageUri, setImageUri] = useState(null);
-  const [plantAge, setPlantAge] = useState('Vegetative');
 
   const [soilEnabled, setSoilEnabled] = useState(false);
   const [savedProfiles, setSavedProfiles] = useState([]);
@@ -97,7 +95,6 @@ export function useScanController(navigation) {
         crop: CROP,
         coords,
         location: user?.farmLocation || '',
-        plantAge,
         soilPayload,
         weather: cachedWeather,
         language: lang,
@@ -105,9 +102,9 @@ export function useScanController(navigation) {
       navigation.navigate('Result', { diagnosis });
     } catch (e) {
       const friendlyByCode = {
-        BLURRY_IMAGE: 'Image is blurry. Hold the camera steady and capture the leaf clearly.',
+        BLURRY_IMAGE: 'Image is blurry. Hold the camera steady and capture the plant part clearly.',
         POOR_LIGHTING: 'Lighting is too dark or too bright. Retake the photo in natural light.',
-        NOT_A_PLANT: 'No plant leaf detected. Please upload a close-up photo of a Tomato leaf.',
+        NOT_A_PLANT: 'No Tomato plant part detected. Please upload a clear photo of a Tomato leaf, fruit, or whole plant.',
         UNSUPPORTED_PLANT: 'This does not look like a Tomato plant. Please upload a Tomato leaf or fruit photo.',
         LOW_CONFIDENCE: 'Confidence is too low to identify reliably. Please retake a clearer photo.',
       };
@@ -149,8 +146,6 @@ export function useScanController(navigation) {
   return {
     imageUri,
     crop: CROP,
-    plantAge,
-    setPlantAge,
     soilEnabled,
     setSoilEnabled,
     savedProfiles,
