@@ -20,8 +20,8 @@ export default function PostComposer({ text, onChangeText, onSubmit, loading, er
       />
       {media.map((asset, index) => (
         <Text key={`${asset.uri}-${index}`} style={{ color: '#56616A', marginBottom: spacing.xs }}>
-          {asset.type === 'video' ? 'Video' : 'Photo'}: {asset.fileName || `Attachment ${index + 1}`}  ·
-          <Text onPress={() => onRemoveMedia?.(index)} style={{ color: '#B23A48' }}>{t('Remove')}</Text>
+          {t(asset.type === 'video' ? 'Video' : 'Photo')}: {asset.fileName || `${t('Attachment')} ${index + 1}`}  ·
+          <Text onPress={() => onRemoveMedia?.(index)} style={{ color: '#B23A48' }}> {t('Remove')}</Text>
         </Text>
       ))}
       <ErrorText message={error} />

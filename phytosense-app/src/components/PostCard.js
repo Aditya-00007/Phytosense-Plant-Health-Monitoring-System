@@ -58,7 +58,7 @@ export default function PostCard({ post, currentUserId, onLike, onAddComment, on
           {post.authorPhotoUrl ? <Image source={{ uri: post.authorPhotoUrl }} style={s.authorAvatar} /> : <Ionicons name="person-circle" size={34} color={colors.muted} />}
           <View style={{ marginLeft: spacing.sm, flex: 1 }}>
             <Text style={s.author}>{post.author}</Text>
-            <Text style={s.time}>{post.authorUsername ? `@${post.authorUsername} · ` : ''}{timeAgo(post.createdAt)}{post.crop ? ` • ${post.crop}` : ''}</Text>
+            <Text style={s.time}>{post.authorUsername ? `@${post.authorUsername} · ` : ''}{timeAgo(post.createdAt, t)}{post.crop ? ` • ${t(post.crop)}` : ''}</Text>
           </View>
         </Pressable>
         {post.authorId === currentUserId ? (
@@ -93,7 +93,7 @@ export default function PostCard({ post, currentUserId, onLike, onAddComment, on
         <View style={s.commentPanel}>
           {comments.map((comment) => (
             <View key={comment.id} style={s.comment}>
-              <Text style={s.commentAuthor}>{comment.author_name || 'Farmer'}</Text>
+              <Text style={s.commentAuthor}>{comment.author_name || t('Farmer')}</Text>
               <Text style={s.commentText}>{comment.text}</Text>
             </View>
           ))}

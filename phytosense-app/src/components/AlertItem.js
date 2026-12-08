@@ -30,7 +30,7 @@ export default function AlertItem({ alert }) {
             ))}
           </View>
         ) : null}
-        <Text style={s.time}>{timeAgo(alert.createdAt)}</Text>
+        <Text style={s.time}>{timeAgo(alert.createdAt, t)}</Text>
       </View>
     </Card>
   );

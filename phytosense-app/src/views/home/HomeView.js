@@ -30,7 +30,7 @@ export default function HomeView({ navigation }) {
         <View style={{ flex: 1 }}>
           <Text style={s.hello}>{`${t('Hello')}, ${user?.name}`}</Text>
           <Text style={s.subBanner}>
-            {[user?.farmLocation || t('Set farm location'), region, mainCrop ? `${t('Main crop')}: ${t(mainCrop)}` : null]
+            {[user?.farmLocation || t('Set farm location'), region ? t(region) : null, mainCrop ? `${t('Main crop')}: ${t(mainCrop)}` : null]
               .filter(Boolean)
               .join(' • ')}
           </Text>

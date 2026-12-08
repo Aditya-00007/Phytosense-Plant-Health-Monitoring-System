@@ -59,7 +59,11 @@ export default function DiagnosisHeader({ diagnosis }) {
         {diagnosis.advisorSummary ? (
           <View style={s.advisoryBox}>
             <Text style={s.advisoryTitle}>{t('Explainable Advisory')}</Text>
-            <Text style={s.text}>{diagnosis.summaryNative || lang === 'en' ? diagnosis.advisorSummary : t(diagnosis.advisorSummary)}</Text>
+            <Text style={s.text}>
+              {(diagnosis.summaryNative && lang === (diagnosis.language || 'en')) || lang === 'en'
+                ? diagnosis.advisorSummary
+                : t(diagnosis.advisorSummary)}
+            </Text>
           </View>
         ) : null}
 

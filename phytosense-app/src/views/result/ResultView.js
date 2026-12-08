@@ -16,13 +16,15 @@ const HEADS = [
 ];
 
 function ResultSection({ diagnosis, section, anyIssueFound, primary = false }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const result = diagnosis[section.result];
   if (!result) return null;
   const detail = diagnosis.explanations?.[section.key] || {};
   const confidence = Math.round((result.confidence || 0) * 100);
   const isHealthy = result.label === 'Healthy';
   const defaultOpen = primary && (!isHealthy || (!anyIssueFound && section.key === 'disease'));
+  const detailAlreadyInLang =
+    lang === 'en' || (diagnosis.summaryNative && lang === (diagnosis.language || 'en'));
 
   return (
     <CollapsibleSection
@@ -30,7 +32,7 @@ function ResultSection({ diagnosis, section, anyIssueFound, primary = false }) {
       subtitle={`${t(result.display_name || result.label)} · ${confidence}% ${t('model score')}${result.is_ood ? ` · ${t('Low certainty')}` : ''}${result.requires_confirmation ? ` · ${t('Confirm signs before acting')}` : ''}`}
       defaultOpen={defaultOpen}
     >
-      {detail.text ? <Text style={s.explanation}>{detail.text}</Text> : null}
+      {detail.text ? <Text style={s.explanation}>{detailAlreadyInLang ? detail.text : t(detail.text)}</Text> : null}
       {result.requires_confirmation ? <Text style={s.confirmation}>{t('This class had lower precision or limited validation examples. Check the listed signs before taking action.')}</Text> : null}
       {!!detail.symptoms?.length && <InfoList title="Signs to check" icon="eye" items={detail.symptoms} />}
       {!!detail.causes?.length && <InfoList title="Possible Causes" icon="help-circle" items={detail.causes} />}
@@ -52,16 +54,16 @@ export default function ResultView({ route, navigation }) {
   const weather = diagnosis.weatherContext || {};
   const weatherItems = [
     weather.location_name,
-    weather.condition,
+    weather.condition ? t(weather.condition) : null,
     weather.temp != null ? `${weather.temp}°C` : null,
     weather.humidity != null ? `${t('Humidity')} ${weather.humidity}%` : null,
     weather.rain_1h != null && weather.rain_1h > 0 ? `${t('Rain last hour')} ${weather.rain_1h} mm` : null,
-    weather.wind_speed != null ? `${t('Wind')} ${weather.wind_speed} m/s` : null,
+    weather.wind_speed != null ? `${t('Wind')} ${weather.wind_speed} ${t('m/s')}` : null,
   ].filter(Boolean);
   const soil = diagnosis.soilContext || {};
   const soilItems = [
     soil.soil_type ? `${t('Soil type')}: ${t(soil.soil_type)}` : null,
-    soil.ph != null ? `pH ${soil.ph}` : null,
+    soil.ph != null ? `${t('pH')} ${soil.ph}` : null,
     soil.moisture != null ? `${t('Soil moisture')}: ${soil.moisture}%` : null,
     soil.sand_percent != null ? `${t('Sand')}: ${soil.sand_percent}%` : null,
     soil.source === 'regional estimate' ? t('Regional estimate based on location, not a field measurement') : soil.source ? t('Based on farmer-provided field details') : null,
@@ -81,8 +83,8 @@ export default function ResultView({ route, navigation }) {
       <ResultSection diagnosis={diagnosis} section={primarySection} anyIssueFound={anyIssueFound} primary />
       {additionalSections.some((section) => diagnosis[section.result]) ? (
         <CollapsibleSection
-          title="Additional model checks"
-          subtitle="These are separate predictions. Check the photo signs before acting."
+          title={t('Additional model checks')}
+          subtitle={t('These are separate predictions. Check the photo signs before acting.')}
           defaultOpen={false}
         >
           {additionalSections.map((section) => (

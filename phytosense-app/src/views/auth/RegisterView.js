@@ -33,7 +33,7 @@ export default function RegisterView({ navigation }) {
             <Text style={{ color: '#5F6F65', fontSize: 12, marginTop: -12, marginBottom: 12 }}>{t('3–24 letters, numbers, or underscores')}</Text>
             <TextField label={t('Mobile Number*')} value={c.phone} onChangeText={c.setPhone} keyboardType="phone-pad" placeholder="+919876543210" />
             <TextField label={t('Password*')} value={c.password} onChangeText={c.setPassword} secureTextEntry placeholder={t('Minimum 8 characters')} />
-            <TextField label={t('Farm Location (optional)')} value={c.farmLocation} onChangeText={c.setFarmLocation} placeholder="e.g., Pune, Maharashtra" />
+            <TextField label={t('Farm Location (optional)')} value={c.farmLocation} onChangeText={c.setFarmLocation} placeholder={t('e.g., Pune, Maharashtra')} />
             <ErrorText message={t(c.error)} />
             <Button title={t('Sign up')} onPress={c.submit} loading={c.loading} />
           </>

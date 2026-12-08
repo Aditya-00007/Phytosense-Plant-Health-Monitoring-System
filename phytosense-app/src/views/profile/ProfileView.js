@@ -38,8 +38,8 @@ export default function ProfileView() {
         <Button title={c.photoLoading ? t('Uploading photo...') : t('Change profile photo')} onPress={c.choosePhoto} loading={c.photoLoading} variant="outline" style={s.photoButton} />
         <ErrorText message={t(c.photoError)} />
         <View style={s.badges}>
-          {c.region ? <Badge label={c.region} color={colors.primary} /> : null}
-          {c.sizeCategory !== 'Unknown' ? <Badge label={`${t(c.sizeCategory)} Farm`} color={colors.primaryMid} /> : null}
+          {c.region ? <Badge label={t(c.region)} color={colors.primary} /> : null}
+          {c.sizeCategory !== 'Unknown' ? <Badge label={`${t(c.sizeCategory)} ${t('Farm')}`} color={colors.primaryMid} /> : null}
           {user?.farmingType ? <Badge label={t(user.farmingType)} color={colors.accent} /> : null}
         </View>
         <LanguageSelector style={{ marginTop: spacing.md, justifyContent: 'center' }} />
@@ -57,26 +57,26 @@ export default function ProfileView() {
           <Card style={s.section}>
             <Text style={s.sectionTitle}>{t('Personal Information')}</Text>
             <TextField label={t('Full Name')} value={form.name} onChangeText={(v) => c.setField('name', v)} />
-            <TextField label={t('Unique Username')} value={form.username} onChangeText={(v) => c.setField('username', v.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 24))} autoCapitalize="none" placeholder="e.g., aditya_farms" />
-            <TextField label={t('Farm Location')} value={form.farmLocation} onChangeText={(v) => c.setField('farmLocation', v)} placeholder="e.g., Pune, Maharashtra" />
+            <TextField label={t('Unique Username')} value={form.username} onChangeText={(v) => c.setField('username', v.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 24))} autoCapitalize="none" placeholder={t('e.g., aditya_farms')} />
+            <TextField label={t('Farm Location')} value={form.farmLocation} onChangeText={(v) => c.setField('farmLocation', v)} placeholder={t('e.g., Pune, Maharashtra')} />
           </Card>
 
           <Card style={s.section}>
             <Text style={s.sectionTitle}>{t('Farm Details')}</Text>
-            <TextField label={t('Farm Size (acres)')} value={form.farmSize} onChangeText={(v) => c.setField('farmSize', v)} keyboardType="decimal-pad" placeholder="e.g., 4.5" />
+            <TextField label={t('Farm Size (acres)')} value={form.farmSize} onChangeText={(v) => c.setField('farmSize', v)} keyboardType="decimal-pad" placeholder={t('e.g., 4.5')} />
             <Text style={s.fieldLabel}>{t('Farming Type')}</Text>
             <CropChips options={FARMING_TYPES} value={form.farmingType} onChange={(v) => c.setField('farmingType', v)} />
             <Text style={s.fieldLabel}>{t('Irrigation Method')}</Text>
             <CropChips options={IRRIGATION_METHODS} value={form.irrigation} onChange={(v) => c.setField('irrigation', v)} />
             <Text style={s.fieldLabel}>{t('Water Availability')}</Text>
             <CropChips options={WATER_LEVELS} value={form.waterAvailability} onChange={(v) => c.setField('waterAvailability', v)} />
-            <TextField label={t('Estimated Annual Income (₹)')} value={form.income} onChangeText={(v) => c.setField('income', v)} keyboardType="numeric" placeholder="e.g., 250000" />
+            <TextField label={t('Estimated Annual Income (₹)')} value={form.income} onChangeText={(v) => c.setField('income', v)} keyboardType="numeric" placeholder={t('e.g., 250000')} />
           </Card>
 
           <Card style={s.section}>
             <Text style={s.sectionTitle}>{t('Crops')}</Text>
-            <TextField label={t('Primary Crops (comma-separated)')} value={form.primaryCrops} onChangeText={(v) => c.setField('primaryCrops', v)} placeholder="e.g., Tomato, Onion, Wheat" />
-            <TextField label={t('Secondary Crops (comma-separated)')} value={form.secondaryCrops} onChangeText={(v) => c.setField('secondaryCrops', v)} placeholder="e.g., Potato, Soybean" />
+            <TextField label={t('Primary Crops (comma-separated)')} value={form.primaryCrops} onChangeText={(v) => c.setField('primaryCrops', v)} placeholder={t('e.g., Tomato, Onion, Wheat')} />
+            <TextField label={t('Secondary Crops (comma-separated)')} value={form.secondaryCrops} onChangeText={(v) => c.setField('secondaryCrops', v)} placeholder={t('e.g., Potato, Soybean')} />
           </Card>
 
           <Card style={s.section}>
@@ -116,7 +116,7 @@ export default function ProfileView() {
             <DetailRow label={t('Annual Income')} value={user?.income ? `₹${user.income}` : t('Not set')} />
             <DetailRow label={t('Primary Crops')} value={user?.primaryCrops || t('Not set')} />
             <DetailRow label={t('Secondary Crops')} value={user?.secondaryCrops || t('Not set')} />
-            <DetailRow label={t('Language')} value={user?.preferredLanguage || t('Not set')} />
+            <DetailRow label={t('Language')} value={user?.preferredLanguage ? t(user.preferredLanguage) : t('Not set')} />
             <DetailRow label={t('Weather Alerts')} value={user?.receiveWeatherAlerts ? t('Enabled') : t('Disabled')} />
           </Card>
 

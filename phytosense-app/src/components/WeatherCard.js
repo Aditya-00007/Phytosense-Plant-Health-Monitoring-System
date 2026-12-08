@@ -29,7 +29,7 @@ export default function WeatherCard({ weather }) {
           <Text style={s.sub}>
             {`${t('Feels like')} ${weather.feelsLike}°C`}
             {weather.humidity != null ? ` • ${t('Humidity')} ${weather.humidity}%` : ''}
-            {weather.windSpeed != null ? ` • ${t('Wind')} ${weather.windSpeed} m/s ${weather.windDir || ''}` : ''}
+            {weather.windSpeed != null ? ` • ${t('Wind')} ${weather.windSpeed} ${t('m/s')} ${t(weather.windDir || '')}` : ''}
           </Text>
         ) : null}
       </View>

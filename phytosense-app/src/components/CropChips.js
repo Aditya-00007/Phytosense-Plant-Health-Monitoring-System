@@ -1,8 +1,10 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useLanguage } from '../context/LanguageContext';
 import { colors, radius, spacing } from '../theme';
 
 export default function CropChips({ crops, options, value, onChange, style }) {
+  const { t } = useLanguage();
   const items = options || crops || [];
   return (
     <View style={[s.row, style]}>
@@ -10,7 +12,7 @@ export default function CropChips({ crops, options, value, onChange, style }) {
         const active = item === value;
         return (
           <Pressable key={item} onPress={() => onChange(item)} style={[s.chip, active && s.active]}>
-            <Text style={[s.text, active && { color: '#fff' }]}>{item}</Text>
+            <Text style={[s.text, active && { color: '#fff' }]}>{t(item)}</Text>
           </Pressable>
         );
       })}

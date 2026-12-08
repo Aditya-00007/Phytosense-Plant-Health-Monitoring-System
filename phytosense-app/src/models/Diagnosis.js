@@ -16,6 +16,7 @@ export const Diagnosis = {
       overallStatus: raw.overall_status ?? raw.overallStatus ?? 'Attention Required',
       advisorSummary: raw.advisor_summary ?? raw.explanation ?? raw.description ?? '',
       summaryNative: Boolean(raw.summary_native),
+      language: raw.language ?? 'en',
       explanation: raw.explanation ?? raw.advisor_summary ?? raw.description ?? '',
       diseaseResult: raw.disease_result ?? null,
       pestResult: raw.pest_result ?? null,

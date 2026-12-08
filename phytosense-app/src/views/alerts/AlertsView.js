@@ -33,7 +33,7 @@ export default function AlertsView() {
             label={t('Check Weather for City')}
             value={c.customLocation}
             onChangeText={c.setCustomLocation}
-            placeholder={user?.farmLocation || 'e.g., Pune, Nashik, Nagpur'}
+            placeholder={user?.farmLocation || t('e.g., Pune, Nashik, Nagpur')}
             style={{ marginBottom: 0 }}
           />
         </View>
@@ -42,7 +42,7 @@ export default function AlertsView() {
 
       <CollapsibleSection
         title={t('Current Weather')}
-        subtitle={weather ? `${weather.locationName || 'Local'} • ${weather.temp}°C` : t('Loading...')}
+        subtitle={weather ? `${weather.locationName || t('Local')} • ${weather.temp}°C` : t('Loading...')}
         defaultOpen
       >
         <WeatherCard weather={weather} />
@@ -83,7 +83,7 @@ export default function AlertsView() {
       ) : null}
 
       <CollapsibleSection
-        title={`${t('Regional Risk Profile')}${region ? ` (${region})` : user?.farmLocation ? ` (${user.farmLocation})` : ''}`}
+        title={`${t('Regional Risk Profile')}${region ? ` (${t(region)})` : user?.farmLocation ? ` (${user.farmLocation})` : ''}`}
       >
         <View style={s.riskRow}>
           <Badge label={`${t('Drought')}: ${t(risks.droughtRisk)}`} color={RISK_COLOR[risks.droughtRisk]} />
@@ -120,13 +120,13 @@ export default function AlertsView() {
 
       <CollapsibleSection
         title={t('Tomato Market Prices (Mandi)')}
-        subtitle={c.customLocation || user?.farmLocation || 'Maharashtra'}
+        subtitle={c.customLocation || user?.farmLocation || t('Maharashtra')}
       >
         {c.marketPrices?.length ? (
           c.marketPrices.map((m, idx) => (
             <View key={`${m.market}-${idx}`} style={s.marketRow}>
               <Text style={s.marketName}>{m.market}</Text>
-              <Text style={s.marketPrice}>{`₹${m.modalPrice}/qtl`}</Text>
+              <Text style={s.marketPrice}>{`₹${m.modalPrice}/${t('qtl')}`}</Text>
               <Text style={s.marketRange}>{`(${m.minPrice}–${m.maxPrice})`}</Text>
             </View>
           ))

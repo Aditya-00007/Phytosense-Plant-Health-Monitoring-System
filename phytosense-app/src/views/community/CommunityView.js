@@ -71,7 +71,7 @@ export default function CommunityView() {
               <View style={s.resultInfo}>
                 <Text style={s.resultName}>{person.name}</Text>
                 <Text style={s.resultUsername}>@{person.username}</Text>
-                {person.region ? <Text style={s.resultRegion}>{person.region}</Text> : null}
+                {person.region ? <Text style={s.resultRegion}>{t(person.region)}</Text> : null}
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
             </Pressable>
@@ -152,7 +152,7 @@ export default function CommunityView() {
                   {c.selectedProfile.photoUrl ? <Image source={{ uri: c.selectedProfile.photoUrl }} style={s.largeAvatar} /> : <View style={s.largeAvatarFallback}><Ionicons name="person" size={42} color={colors.primary} /></View>}
                   <Text style={s.profileName}>{c.selectedProfile.name}</Text>
                   <Text style={s.profileUsername}>@{c.selectedProfile.username}</Text>
-                  {c.selectedProfile.region ? <Text style={s.profileMeta}><Ionicons name="location-outline" size={14} color={colors.muted} /> {c.selectedProfile.region}</Text> : null}
+                  {c.selectedProfile.region ? <Text style={s.profileMeta}><Ionicons name="location-outline" size={14} color={colors.muted} /> {t(c.selectedProfile.region)}</Text> : null}
                   {c.selectedProfile.primaryCrops ? <Text style={s.profileMeta}><Ionicons name="leaf-outline" size={14} color={colors.primary} /> {c.selectedProfile.primaryCrops}</Text> : null}
                   {c.selectedProfile.id === c.userId ? <Text style={s.pendingLabel}>{t('Your profile')}</Text> : null}
                   {c.selectedProfile.id !== c.userId && c.selectedFriendState.state === 'none' ? <Pressable style={s.friendAction} onPress={c.requestFriendship}><Ionicons name="person-add" size={17} color="#fff" /><Text style={s.friendActionText}>{t('Send friend request')}</Text></Pressable> : null}

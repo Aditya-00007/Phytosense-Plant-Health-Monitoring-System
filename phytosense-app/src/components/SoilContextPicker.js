@@ -123,7 +123,7 @@ export default function SoilContextPicker({
                   return (
                     <Pressable key={p.id} onPress={() => onSelectProfile(p)} style={[s.chip, active && s.chipActive]}>
                       <Text style={[s.chipTxt, active && s.chipTxtActive]}>
-                        {`${p.name} (${p.soilType})`}
+                        {`${p.name} (${t(p.soilType)})`}
                       </Text>
                     </Pressable>
                   );
@@ -184,7 +184,7 @@ export default function SoilContextPicker({
             value={soil.ph ?? ''}
             onChangeText={(v) => onChangeSoil({ ...soil, ph: v })}
             keyboardType="decimal-pad"
-            placeholder="e.g., 6.5 (optimal 6.0-7.0)"
+            placeholder={t('e.g., 6.5 (optimal 6.0-7.0)')}
           />
 
           <Text style={s.label}>{t('Last Compost / Manure Used')}</Text>
@@ -210,7 +210,7 @@ export default function SoilContextPicker({
                   label={t('Profile Name')}
                   value={profileName}
                   onChangeText={onChangeProfileName}
-                  placeholder="e.g., North Plot Tomato"
+                  placeholder={t('e.g., North Plot Tomato')}
                 />
               ) : null}
             </View>

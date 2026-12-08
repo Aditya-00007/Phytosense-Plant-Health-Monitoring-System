@@ -17,9 +17,9 @@ export const Post = {
   },
 };
 
-export function timeAgo(ts) {
+export function timeAgo(ts, t = (v) => v) {
   const mins = Math.max(1, Math.round((Date.now() - new Date(ts).getTime()) / 60000));
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 60) return `${mins} ${t('min ago')}`;
   const hrs = Math.round(mins / 60);
-  return hrs < 24 ? `${hrs} hours ago` : `${Math.round(hrs / 24)} day(s) ago`;
+  return hrs < 24 ? `${hrs} ${t('hours ago')}` : `${Math.round(hrs / 24)} ${t('day(s) ago')}`;
 }

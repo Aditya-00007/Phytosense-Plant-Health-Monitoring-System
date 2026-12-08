@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useLanguage } from '../context/LanguageContext';
 import { colors, radius, shadows, spacing } from '../theme';
 
 export function LoadingView() {
@@ -12,6 +13,7 @@ export function LoadingView() {
 }
 
 export function ErrorText({ message }) {
+  const { t } = useLanguage();
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     setVisible(Boolean(message));
@@ -22,10 +24,10 @@ export function ErrorText({ message }) {
       <View style={s.backdrop}>
         <View style={s.errorCard} accessibilityRole="alert">
           <View style={s.errorIcon}><Ionicons name="alert-circle" size={24} color={colors.danger} /></View>
-          <Text style={s.errorTitle}>Something went wrong</Text>
+          <Text style={s.errorTitle}>{t('Something went wrong')}</Text>
           <Text style={s.errorMessage}>{message}</Text>
           <Pressable accessibilityRole="button" onPress={() => setVisible(false)} style={s.dismissButton}>
-            <Text style={s.dismissText}>Dismiss</Text>
+            <Text style={s.dismissText}>{t('Dismiss')}</Text>
           </Pressable>
         </View>
       </View>
