@@ -70,6 +70,7 @@ web_modules/
 
 # dotenv environment variable files
 .env
+.env.example
 .env.*
 !.env.example
 

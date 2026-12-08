@@ -1,13 +1,19 @@
+---
+title: PhytoSense AI Backend
+emoji: 🌱
+colorFrom: green
+colorTo: emerald
+sdk: docker
+app_port: 7860
+---
+
 # PhytoSense AI Backend (Python / FastAPI)
 
-Separate Python AI backend for the `phytosense-app` React Native (Expo) frontend.
-Currently implements **Phase 1: Plant Diagnosis (`POST /predict`)**; see [PLAN.md](./PLAN.md) for the full multi-phase roadmap.
+FastAPI inference & agronomy backend for the `phytosense-app` React Native (Expo) frontend.
 
-## Setup & Run
+## Local Setup & Run
 
-On Windows, run the PowerShell script named `run.ps1` in this folder. It creates
-a separate `.venv311` with Python 3.11, installs the backend and TensorFlow
-dependencies, then starts the API. The existing `.venv` is left untouched.
+On Windows, run `run.ps1` in this folder. It verifies/creates `.venv` with Python 3.11, installs dependencies if needed, and starts Uvicorn on port `8000`:
 
 ```powershell
 cd phytosense-backend
@@ -16,17 +22,11 @@ cd phytosense-backend
 
 - Interactive Swagger docs: `http://localhost:8000/docs`
 - Health check: `GET http://localhost:8000/health`
-- Plant diagnosis: `POST http://localhost:8000/predict` (`image`, `crop`, `lat`, `lon`)
+- Plant diagnosis: `POST http://localhost:8000/predict`
 
-## Optional AI Configuration
+## Docker / Free Cloud Deployment
 
-Put local secrets in `.env.local` in this folder (it overrides `.env` and is ignored by Git):
-- `GROQ_API_KEY`: enables tomato/non-tomato image checks and language-aware explanations. If Groq is unavailable, local diagnosis continues and the result is marked for review.
-- `MODEL_PATH`: optional disease model path. Disease, pest and nutrient models are discovered from `models/` automatically.
-- Trained `.keras` files require TensorFlow; model loading errors are reported instead of silently substituting color heuristics.
-
-## Run Tests
-
-```bash
-pytest
-```
+Ready for **Hugging Face Spaces (Docker, 16 GB RAM free, no card required)** or any Docker host:
+- `Dockerfile` runs as non-root `user` (UID `1000`), listens on `${PORT:-7860}`, and preloads `disease.keras`, `pest.keras`, and `nutrient.keras` at startup (`--workers 1`).
+- Configure environment secrets from `.env.example` in your hosting platform's Variables / Secrets panel.
+- Track `models/*.keras` via Git LFS (`.gitattributes` is already configured).

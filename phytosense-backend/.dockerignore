@@ -1,0 +1,15 @@
+.venv/
+.venv311/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+!.env.example
+phytosense.db*
+tests/
+.git/
+.gitignore
+*.log

@@ -1,17 +1,13 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useLanguage } from '../context/LanguageContext';
-import { colors, shadows, spacing } from '../theme';
+import { colors, spacing } from '../theme';
 
 export default function Brand({ subtitle }) {
   const { t } = useLanguage();
   return (
     <View style={s.wrap}>
-      <View style={s.iconBadge}>
-        <Ionicons name="leaf" size={40} color={colors.primary} />
-      </View>
-      <Text style={s.name}>{t('PhytoSense')}</Text>
+      <Image source={require('../../assets/phytosense-logo.png')} style={s.logo} resizeMode="contain" accessibilityLabel="PhytoSense" />
       {subtitle ? <Text style={s.sub}>{t(subtitle)}</Text> : null}
     </View>
   );
@@ -19,17 +15,6 @@ export default function Brand({ subtitle }) {
 
 const s = StyleSheet.create({
   wrap: { alignItems: 'center', marginVertical: spacing.lg },
-  iconBadge: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: colors.primaryLight,
-    borderWidth: 2,
-    borderColor: colors.primaryMid,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.card,
-  },
-  name: { fontSize: 28, fontWeight: '700', color: colors.primary, marginTop: spacing.sm },
+  logo: { width: 260, height: 88 },
   sub: { color: colors.muted, marginTop: spacing.xs, textAlign: 'center' },
 });

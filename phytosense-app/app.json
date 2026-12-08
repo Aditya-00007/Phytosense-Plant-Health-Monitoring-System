@@ -3,13 +3,43 @@
     "name": "PhytoSense",
     "slug": "phytosense",
     "version": "1.0.0",
+    "icon": "./assets/phytosense-mark.png",
     "orientation": "default",
     "userInterfaceStyle": "light",
-    "ios": { "supportsTablet": true },
-    "android": { "permissions": ["CAMERA", "ACCESS_FINE_LOCATION"] },
+    "splash": {
+      "image": "./assets/phytosense-mark.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#E8F5E9"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.phytosense.app"
+    },
+    "android": {
+      "package": "com.phytosense.app",
+      "versionCode": 1,
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/phytosense-mark.png",
+        "backgroundColor": "#E8F5E9"
+      }
+    },
     "plugins": [
-      ["expo-image-picker", { "cameraPermission": "PhytoSense needs the camera to scan plants." }],
-      ["expo-location", { "locationWhenInUsePermission": "Used for local weather alerts." }]
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "PhytoSense needs the camera to scan plants."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Used for local weather alerts."
+        }
+      ]
     ]
   }
 }

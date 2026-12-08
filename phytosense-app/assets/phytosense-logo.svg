@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="800" viewBox="0 0 1200 400" fill="none">
+  <title>PhytoSense logo</title>
+  <desc>A fresh green leaf and tomato mark beside the PhytoSense wordmark.</desc>
+  <circle cx="200" cy="200" r="174" fill="#E8F5E9"/>
+  <circle cx="200" cy="200" r="164" stroke="#4CAF50" stroke-width="8"/>
+  <path d="M169 180C115 176 82 132 94 85C145 83 180 111 186 154C182 166 177 174 169 180Z" fill="#2E7D32"/>
+  <path d="M184 164C164 132 137 111 107 96" stroke="#B7E1B9" stroke-width="7" stroke-linecap="round"/>
+  <path d="M214 153C218 99 260 66 310 78C316 124 291 165 246 176C233 169 223 162 214 153Z" fill="#4CAF50"/>
+  <path d="M230 155C252 122 279 102 305 89" stroke="#D8F0D9" stroke-width="7" stroke-linecap="round"/>
+  <path d="M198 144C198 161 197 173 193 185" stroke="#1B5E20" stroke-width="12" stroke-linecap="round"/>
+  <path d="M198 171C171 164 149 181 143 208C134 235 145 264 163 282C174 293 188 298 198 298C214 298 230 290 244 280C261 260 260 231 251 208C245 181 223 164 198 171Z" fill="#E85D4F"/>
+  <path d="M197 180C184 169 168 171 159 182C176 184 188 191 197 201C205 190 219 184 236 182C227 170 211 169 197 180Z" fill="#1B5E20"/>
+  <path d="M198 183V169" stroke="#1B5E20" stroke-width="9" stroke-linecap="round"/>
+  <ellipse cx="174" cy="215" rx="10" ry="17" transform="rotate(25 174 215)" fill="#F58D7F" opacity=".9"/>
+  <text x="420" y="246" font-family="Arial, Helvetica, sans-serif" font-size="116" font-weight="700" letter-spacing="-5" fill="#1B5E20">Phyto<tspan fill="#4CAF50">Sense</tspan></text>
+</svg>
